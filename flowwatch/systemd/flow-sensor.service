@@ -1,0 +1,7 @@
+[Unit]
+After=network-online.target flow-collect.service
+[Service]
+ExecStart=/usr/sbin/softflowd -d -i eth0 -n 127.0.0.1:9995 -v 9 -t maxlife=60 -t expint=10
+Restart=always
+[Install]
+WantedBy=multi-user.target
