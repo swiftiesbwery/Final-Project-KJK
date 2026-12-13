@@ -1,0 +1,31 @@
+# --- Rahasia: JANGAN PERNAH di-commit ---
+*.pem
+*.key
+id_rsa
+id_ed25519
+id_ecdsa
+.env
+.env.*
+!.env.example
+keys.txt
+
+# --- Data besar ---
+*.pcap
+*.pcapng
+!samples/**/*.pcap
+!samples/**/*.pcapng
+*.log.gz
+/data/
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
