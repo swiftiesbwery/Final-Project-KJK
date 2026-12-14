@@ -1,5 +1,0 @@
-*.pem
-*.key
-baseline.json
-flows/
-nfcapd.*
