@@ -1,8 +1,0 @@
-[Unit]
-After=network-online.target
-[Service]
-User=azureuser
-ExecStart=/usr/bin/nfcapd -w /home/azureuser/flows -p 9995 -t 60
-Restart=always
-[Install]
-WantedBy=multi-user.target
