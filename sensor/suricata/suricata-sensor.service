@@ -1,0 +1,16 @@
+[Unit]
+Description=Suricata sensor pada sens0 (namespace sensor)
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/test -e /run/netns/sensor
+ExecStartPre=/bin/rm -f /run/suricata.pid
+ExecStart=/usr/sbin/ip netns exec sensor /usr/bin/suricata -c /etc/suricata/suricata.yaml --include /opt/nfw/sensor/suricata/nfw.yaml --af-packet=sens0 -k none --pidfile /run/suricata.pid
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
