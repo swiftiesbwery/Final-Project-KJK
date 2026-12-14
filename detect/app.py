@@ -1,0 +1,41 @@
+
+
+"""Inisialisasi Engine dan detector."""
+
+from datetime import datetime, timezone
+
+from detect.config import Config
+from detect.engine import Engine
+from detect.flood import FloodFilter
+from detect.sources import LokiSource
+
+from detect.detectors.night_upload import NightUploadDetector
+from detect.detectors.beaconing import BeaconingDetector
+from detect.detectors.dns_smuggling import DNSSmugglingDetector
+
+
+def build_engine():
+    cfg = Config()
+
+    detectors = [
+        NightUploadDetector(cfg),
+        BeaconingDetector(cfg),
+        DNSSmugglingDetector(cfg),
+    ]
+
+    flood_filter = FloodFilter.from_config(cfg)
+
+    return Engine(
+        detectors=detectors,
+        flood_filter=flood_filter,
+    )
+
+
+def run_detection():
+    engine = build_engine()
+    source = LokiSource()
+
+    now = datetime.now(timezone.utc)
+    alerts = engine.run(source, now)
+
+    return alerts
