@@ -17,6 +17,9 @@ OFFLOAD="${OFFLOAD:-off}"
 TAP="${TAP:-nft}"
 NS="office dmz data rtr edge inet sensor"
 
+# Hentikan Zeek sebelum namespace lama dihapus, supaya tidak tertinggal di namespace lama.
+systemctl stop zeek-sensor 2>/dev/null || true
+
 for ns in $NS; do ip netns del "$ns" 2>/dev/null || true; done
 for ns in $NS; do ip netns add "$ns"; ip -n "$ns" link set lo up; done
 
@@ -78,4 +81,7 @@ for i in r-off r-dmz r-data r-edge; do
     ip netns exec rtr tc filter add dev "$i" ingress protocol all u32 match u32 0 0 action mirred egress mirror dev mon0
   fi
 done
+# Nyalakan Zeek lagi: sekarang ia masuk ke namespace sensor yang baru.
+systemctl start zeek-sensor 2>/dev/null || true
+
 echo "lab up (OFFLOAD=$OFFLOAD TAP=$TAP)"

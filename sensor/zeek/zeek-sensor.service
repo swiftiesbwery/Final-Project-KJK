@@ -1,0 +1,15 @@
+[Unit]
+Description=Zeek sensor pada sens0 (namespace sensor)
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/var/log/zeek/current
+ExecStartPre=/usr/bin/test -e /run/netns/sensor
+ExecStart=/usr/sbin/ip netns exec sensor /opt/zeek/bin/zeek -i sens0 local /opt/nfw/sensor/zeek/nfw.zeek
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
