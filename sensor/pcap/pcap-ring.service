@@ -1,0 +1,15 @@
+[Unit]
+Description=Pcap ring buffer pada sens0 (namespace sensor)
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/test -e /run/netns/sensor
+ExecStartPre=/usr/bin/install -d -o tcpdump -g tcpdump -m 0755 /var/log/nfw/pcap
+ExecStart=/usr/sbin/ip netns exec sensor /usr/bin/tcpdump -i sens0 -n -s 0 -U -C 100 -W 250 -w /var/log/nfw/pcap/ring.pcap
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
