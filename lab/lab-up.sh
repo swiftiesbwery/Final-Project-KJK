@@ -17,6 +17,9 @@
 # Jalankan sebagai root. Tidak menyentuh eth0 VM.
 set -euo pipefail
 OFFLOAD="${OFFLOAD:-off}"
+# service yang hidup DI DALAM namespace lab: harus dimatikan sebelum namespace dihapus
+# dan dinyalakan lagi sesudahnya, supaya tidak tertinggal di namespace lama
+LAB_SERVICES="zeek-sensor nfw-resolver nfw-dns@inet nfw-dns@ext nfw-web@dmz nfw-web@ext nfw-web@inet postgresql@16-main"
 
 # namespace lama (v1) ikut disebut supaya sisa versi sebelumnya ikut terhapus
 NS="office office2 office3 dmz dns data rtr edge inet ext sensor"
@@ -42,8 +45,8 @@ inet i-edge 203.0.113.66/24 02:00:00:ee:00:66 x-inet
 ext  i-edge 203.0.113.80/24 02:00:00:ee:00:80 x-ext
 "
 
-# Hentikan Zeek sebelum namespace lama dihapus, supaya tidak tertinggal di namespace lama.
-systemctl stop zeek-sensor 2>/dev/null || true
+# Hentikan service lab sebelum namespace lama dihapus.
+systemctl stop $LAB_SERVICES 2>/dev/null || true
 
 for ns in $NS; do ip netns del "$ns" 2>/dev/null || true; done
 for ns in $NS; do ip netns add "$ns"; ip -n "$ns" link set lo up; done
@@ -70,6 +73,9 @@ echo "$ZONE_HOSTS" | while read -r ns ifc ip gw mac br port; do
   ip -n "$ns" link set "$ifc" address "$mac"
   ip -n "$ns" addr add "$ip" dev "$ifc"
   ip -n "$ns" route add default via "$gw"
+  # resolver kantor untuk host ini (dipasang otomatis oleh "ip netns exec")
+  mkdir -p "/etc/netns/$ns"
+  printf 'nameserver 172.16.10.53\nsearch corp.test\n' > "/etc/netns/$ns/resolv.conf"
   ip -n rtr link set "$port" master "$br"
 done
 
@@ -128,7 +134,7 @@ for i in $(echo "$ZONE_HOSTS" | awk 'NF{print $7}') r-edge; do
   ip netns exec rtr nft "add rule netdev tap in_$i dup to \"mon0\""
 done
 
-# Nyalakan Zeek lagi: sekarang ia masuk ke namespace sensor yang baru.
-systemctl start zeek-sensor 2>/dev/null || true
+# Nyalakan lagi service lab: sekarang mereka masuk ke namespace yang baru.
+systemctl start $LAB_SERVICES 2>/dev/null || true
 
 echo "lab v2 up (OFFLOAD=$OFFLOAD)"

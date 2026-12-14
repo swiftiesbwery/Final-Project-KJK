@@ -1,0 +1,14 @@
+[Unit]
+Description=Resolver DNS kantor (Unbound) di namespace dns
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+NetworkNamespacePath=/run/netns/dns
+ExecStart=/usr/sbin/unbound -d -p -c /etc/unbound/nfw-resolver.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
