@@ -1,0 +1,12 @@
+[Unit]
+Description=Batasi akses port Loki (nfw)
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/nfw/mgmt-firewall.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
