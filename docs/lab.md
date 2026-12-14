@@ -72,6 +72,8 @@ sudo /opt/nfw/lab/cek-namespace.sh
 
 Perintah ini menampilkan proses per namespace lab. Baris yang berlabel `TERTINGGAL` adalah proses yang masih hidup di namespace yang sudah dihapus. Setelah restart lab, seharusnya tidak ada baris `TERTINGGAL`.
 
+![Hasil cek-namespace.sh: setiap proses berada di namespace lab yang benar](img/cek-namespace.png)
+
 ## Uji fondasi (`lab-test.sh`)
 
 ```bash
@@ -85,6 +87,8 @@ cd ~ && sudo /opt/nfw/lab/lab-test.sh
 | T3 | Paket yang diblok router tetap terekam sensor dan memang tidak dijawab |
 | T4 | Tidak ada checksum salah atau frame raksasa di salinan |
 | T5 | MAC asli perangkat office terlihat di salinan (dasar deteksi perangkat baru) |
+
+![Hasil lab-test.sh: T1 sampai T5 PASS](img/lab-test.png)
 
 Skrip ini membuka izin sementara di firewall router untuk port uji 9000/9001, lalu menghapusnya lagi saat selesai, termasuk saat dihentikan dengan Ctrl+C. Firewall yang terpasang tidak diubah.
 

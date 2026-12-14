@@ -34,6 +34,8 @@ sudo /opt/nfw/lab/fw/fw-apply.sh                       # pasang ulang
 sudo ip netns exec rtr nft list chain inet fw forward   # lihat aturan dan counter
 ```
 
+![Chain forward di router: satu aturan per alur dengan counter dan alasan, diakhiri penghitung pelanggaran](img/firewall-rtr.png)
+
 ## Cara kerja `fw-apply.sh`
 
 1. `gen-rtr-fw.py` mengubah `zones.yaml` menjadi tabel nftables `inet fw` (satu aturan per alur, dengan komentar alasannya).

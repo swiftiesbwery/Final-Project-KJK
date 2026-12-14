@@ -39,6 +39,16 @@ sudo nfw-respon pulihkan                         # pasang ulang blokir aktif set
 - `kedaluwarsa` dijalankan otomatis setiap 5 menit oleh `nfw-respon-kedaluwarsa.timer`.
 - `pulihkan` dipanggil otomatis oleh `fw-apply.sh`, jadi blokir aktif tetap terpasang setelah lab dibangun ulang.
 
+## Contoh satu putaran
+
+Alert POL-05 (office langsung ke database 5432): tersambung, diusulkan, disetujui, uji ulang PASS, dicabut, tersambung lagi.
+
+![Satu putaran blok_alur office ke database 5432](img/respon-blok-alur.png)
+
+Jejaknya di `conn.log` Zeek. Dibaca dari bawah: SF sebelum blokir, S0 dari uji ulang, S0 dari percobaan saat diblok, SF setelah dicabut. Percobaan yang diblok tetap tercatat, karena sensor mengambil salinan sebelum firewall.
+
+![conn.log office ke database 5432: SF, S0, S0, SF](img/respon-zeek-conn.png)
+
 ## Jejak audit
 
 Setiap langkah ditulis sebagai satu baris JSON dengan field `peristiwa` (`diusulkan`, `disetujui`, `dipasang`, `ditolak`, `uji_ulang`, `dicabut`, `kedaluwarsa`) ke `/var/log/nfw/respon.jsonl` dan dikirim Alloy ke Loki dengan label `job="nfw-respon"`. Isi field `response` pada skema alert (`status`, `approved_by`, `applied_at`, `expires_at`) bisa diambil dari jejak ini.
@@ -46,6 +56,8 @@ Setiap langkah ditulis sebagai satu baris JSON dengan field `peristiwa` (`diusul
 ```
 {job="nfw-respon"} | json
 ```
+
+![Jejak nfw-respon di Grafana Explore](img/respon-loki.png)
 
 State usulan disimpan di `/var/lib/nfw/respon/state.json`.
 
