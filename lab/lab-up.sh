@@ -48,6 +48,8 @@ ext  i-edge 203.0.113.80/24 02:00:00:ee:00:80 x-ext
 # Hentikan service lab sebelum namespace lama dihapus.
 systemctl stop $LAB_SERVICES 2>/dev/null || true
 
+# perangkat colokan (plug-device.sh) ikut dicabut saat lab di-rebuild
+for ns in $(ip netns list | awk '{print $1}' | grep '^dev-' || true); do ip netns del "$ns"; rm -rf "/etc/netns/$ns"; done
 for ns in $NS; do ip netns del "$ns" 2>/dev/null || true; done
 for ns in $NS; do ip netns add "$ns"; ip -n "$ns" link set lo up; done
 
