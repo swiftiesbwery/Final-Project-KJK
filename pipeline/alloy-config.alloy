@@ -1,0 +1,45 @@
+// 1. Temukan semua file log Zeek yang sedang aktif.
+local.file_match "zeek" {
+  path_targets = [{"__path__" = "/var/log/zeek/current/*.log", "job" = "zeek"}]
+}
+
+// 2. Beri label "log" dari nama file (conn.log -> log="conn"),
+//    lalu buang log yang tidak berguna untuk deteksi.
+discovery.relabel "zeek" {
+  targets = local.file_match.zeek.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/([^/]+)\\.log"
+    target_label  = "log"
+  }
+
+  rule {
+    source_labels = ["log"]
+    regex         = "telemetry|loaded_scripts|packet_filter"
+    action        = "drop"
+  }
+}
+
+// 3. Baca isi file-file itu baris per baris.
+loki.source.file "zeek" {
+  targets    = discovery.relabel.zeek.output
+  forward_to = [loki.write.mgmt.receiver]
+}
+
+// 4. Kirim ke Loki di VM-mgmt lewat jaringan privat.
+loki.write "mgmt" {
+  endpoint {
+    url = "http://10.50.0.5:3100/loki/api/v1/push"
+  }
+}
+
+// Jejak lingkaran perbaikan firewall (nfw_respon.py): usul, setujui, uji ulang, cabut, kedaluwarsa
+local.file_match "respon" {
+  path_targets = [{"__path__" = "/var/log/nfw/respon.jsonl", "job" = "nfw-respon"}]
+}
+
+loki.source.file "respon" {
+  targets    = local.file_match.respon.targets
+  forward_to = [loki.write.mgmt.receiver]
+}
