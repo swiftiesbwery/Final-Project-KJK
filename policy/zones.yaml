@@ -1,6 +1,6 @@
 # Pemetaan subnet -> zona. Dipakai engine deteksi, dashboard, dan firewall router.
 # Sumber kebenaran tunggal: jangan menulis ulang daftar ini di kode modul lain.
-version: 0
+version: 1
 
 zones:
   office:   ["192.168.10.0/24"]
@@ -22,11 +22,20 @@ sensitivity:
 
 # Matriks zona: alur antar-zona yang DIIZINKAN. Selain ini = pelanggaran (POL-05)
 # dan diblok firewall router. proto: tcp | udp | icmp | any. ports kosong = semua port.
+# Berlaku per zona (bukan per host). Balasan dari koneksi yang diizinkan otomatis boleh.
+# Sengaja DITOLAK: data/dmz -> office, internet -> office/data, office -> data langsung,
+# DNS langsung ke internet dari office/data (wajib lewat resolver di DMZ).
 allowed_flows:
-  - {from: office,   to: dmz,      proto: tcp, ports: [80, 443], note: "akses web internal"}
-  - {from: office,   to: internet, proto: any, ports: [],        note: "akses internet karyawan"}
-  - {from: dmz,      to: data,     proto: tcp, ports: [5432],    note: "web -> database (TODO: sesuaikan port DB lab)"}
-  - {from: internet, to: dmz,      proto: tcp, ports: [80, 443], note: "layanan publik di DMZ"}
-  - {from: office,   to: dmz,      proto: udp, ports: [53],      note: "DNS ke resolver DMZ"}
-  - {from: data,     to: dmz,      proto: udp, ports: [53],      note: "DNS ke resolver DMZ"}
-  - {from: dmz,      to: internet, proto: udp, ports: [53],      note: "resolver DMZ -> DNS luar"}
+  - {from: office,   to: dmz,      proto: tcp,  ports: [80, 443], note: "akses web internal"}
+  - {from: office,   to: dmz,      proto: udp,  ports: [53],      note: "DNS ke resolver DMZ"}
+  - {from: office,   to: dmz,      proto: tcp,  ports: [53],      note: "DNS lewat TCP (jawaban UDP terpotong, mis. TXT besar)"}
+  - {from: office,   to: dmz,      proto: icmp, ports: [],        note: "ping untuk cek konektivitas (troubleshooting)"}
+  - {from: office,   to: internet, proto: tcp,  ports: [80, 443], note: "akses web karyawan"}
+  - {from: office,   to: internet, proto: icmp, ports: [],        note: "ping untuk cek konektivitas (troubleshooting)"}
+  - {from: dmz,      to: data,     proto: tcp,  ports: [5432],    note: "aplikasi web -> database PostgreSQL"}
+  - {from: dmz,      to: internet, proto: udp,  ports: [53],      note: "resolver DMZ -> DNS luar"}
+  - {from: dmz,      to: internet, proto: tcp,  ports: [53],      note: "resolver DMZ -> DNS luar lewat TCP (jawaban terpotong)"}
+  - {from: data,     to: dmz,      proto: udp,  ports: [53],      note: "DNS ke resolver DMZ"}
+  - {from: data,     to: dmz,      proto: tcp,  ports: [53],      note: "DNS lewat TCP (jawaban UDP terpotong)"}
+  - {from: data,     to: internet, proto: tcp,  ports: [443],     note: "backup terjadwal ke cloud (backup.test)"}
+  - {from: internet, to: dmz,      proto: tcp,  ports: [80, 443], note: "layanan web publik di DMZ (port-forward di edge)"}

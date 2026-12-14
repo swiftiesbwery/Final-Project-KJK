@@ -14,7 +14,10 @@
 # NAT ada di edge (setelah sensor), jadi sensor selalu melihat IP internal.
 # MAC dibuat tetap supaya rebuild lab tidak membuat semua host jadi "perangkat baru".
 # Kode zona di MAC: 0a office, 0d dmz, da data, ed link rtr-edge, ee internet.
-# Jalankan sebagai root. Tidak menyentuh eth0 VM.
+# Dijalankan oleh systemd lewat nfw-lab.service, JANGAN dijalankan manual:
+#   sudo systemctl restart nfw-lab
+# Service yang hidup di dalam namespace lab menempel ke nfw-lab.service (drop-in nfw-lab.conf),
+# jadi systemd yang mematikan dan menyalakan mereka. Tidak menyentuh eth0 VM.
 set -euo pipefail
 OFFLOAD="${OFFLOAD:-off}"
 
@@ -42,9 +45,9 @@ inet i-edge 203.0.113.66/24 02:00:00:ee:00:66 x-inet
 ext  i-edge 203.0.113.80/24 02:00:00:ee:00:80 x-ext
 "
 
-# Hentikan Zeek sebelum namespace lama dihapus, supaya tidak tertinggal di namespace lama.
-systemctl stop zeek-sensor 2>/dev/null || true
 
+# perangkat colokan (plug-device.sh) ikut dicabut saat lab di-rebuild
+for ns in $(ip netns list | awk '{print $1}' | grep '^dev-' || true); do ip netns del "$ns"; rm -rf "/etc/netns/$ns"; done
 for ns in $NS; do ip netns del "$ns" 2>/dev/null || true; done
 for ns in $NS; do ip netns add "$ns"; ip -n "$ns" link set lo up; done
 
@@ -70,6 +73,9 @@ echo "$ZONE_HOSTS" | while read -r ns ifc ip gw mac br port; do
   ip -n "$ns" link set "$ifc" address "$mac"
   ip -n "$ns" addr add "$ip" dev "$ifc"
   ip -n "$ns" route add default via "$gw"
+  # resolver kantor untuk host ini (dipasang otomatis oleh "ip netns exec")
+  mkdir -p "/etc/netns/$ns"
+  printf 'nameserver 172.16.10.53\nsearch corp.test\n' > "/etc/netns/$ns/resolv.conf"
   ip -n rtr link set "$port" master "$br"
 done
 
@@ -128,7 +134,10 @@ for i in $(echo "$ZONE_HOSTS" | awk 'NF{print $7}') r-edge; do
   ip netns exec rtr nft "add rule netdev tap in_$i dup to \"mon0\""
 done
 
-# Nyalakan Zeek lagi: sekarang ia masuk ke namespace sensor yang baru.
-systemctl start zeek-sensor 2>/dev/null || true
+
+# Firewall router dari zones.yaml#allowed_flows + port-forward edge (mode: /etc/nfw/fw-mode).
+# Kalau gagal (mis. zones.yaml salah tulis), lab tetap naik TANPA firewall supaya sensor tetap jalan,
+# dan peringatannya tercatat di journal nfw-lab.
+/opt/nfw/lab/fw/fw-apply.sh || echo "PERINGATAN: firewall router GAGAL dipasang, lab berjalan tanpa firewall" >&2
 
 echo "lab v2 up (OFFLOAD=$OFFLOAD)"

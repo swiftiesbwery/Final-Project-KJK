@@ -1,0 +1,12 @@
+netflow-collector.service
+netflow-exporter.service
+nfw-dns@ext.service
+nfw-dns@inet.service
+nfw-resolver.service
+nfw-web@dmz.service
+nfw-web@ext.service
+nfw-web@inet.service
+pcap-ring.service
+postgresql@16-main.service
+suricata-sensor.service
+zeek-sensor.service

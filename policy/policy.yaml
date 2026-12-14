@@ -83,8 +83,11 @@ policies:
     status: provisional
     severity: {default: high}
     params:
-      feeds: [lab-local]               # TODO Arfa: tambah feed abuse.ch yang dipakai
+      feeds: [lab-local, feodotracker]
+      local_feed_file: intel/local_feed.txt
+      cache_dir: intel/.cache               # TODO Arfa: tambah feed abuse.ch yang dipakai
       cache_max_age: "6h"
+    attack: [T1071]
 
   POL-07:
     name: Sensor atau pipeline bermasalah

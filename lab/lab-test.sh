@@ -7,7 +7,13 @@
 #   T4  tidak ada checksum salah / frame raksasa di salinan (offload sudah mati)
 #   T5  MAC asli perangkat office terlihat di salinan (dasar deteksi "New device")
 set -uo pipefail
-trap 'ip netns exec rtr nft delete table inet labtest 2>/dev/null || true' EXIT
+labtest_bersih() { # hapus semua sisa uji: tabel labtest + izin sementara di firewall router
+  ip netns exec rtr nft delete table inet labtest 2>/dev/null || true
+  for h in $(ip netns exec rtr nft -a list chain inet fw forward 2>/dev/null | awk '/comment "labtest"/{print $NF}'); do
+    ip netns exec rtr nft delete rule inet fw forward handle "$h"
+  done
+}
+trap labtest_bersih EXIT
 OUT="${OUT:-./out}"; rm -rf "$OUT"; mkdir -p "$OUT"
 SIZE=1000000; FAILS=0
 head -c $SIZE /dev/urandom > "$OUT/blob"
@@ -24,6 +30,12 @@ payload() { # payload <pcap> <filter> -> jumlah byte payload TCP
 }
 
 ip netns exec rtr nft delete table inet labtest 2>/dev/null || true
+# Firewall router (matriks zona) memblok port uji 9000/9001. Buka sementara, khusus host dan port uji;
+# labtest_bersih menghapusnya lagi saat skrip selesai. T3 tetap memakai tabel labtest (dmz -> office 22).
+if ip netns exec rtr nft list chain inet fw forward >/dev/null 2>&1; then
+  ip netns exec rtr nft insert rule inet fw forward ip saddr 192.168.10.50 ip daddr 172.16.10.10 tcp dport 9000 accept comment '"labtest"'
+  ip netns exec rtr nft insert rule inet fw forward ip saddr 172.16.20.10 ip daddr 203.0.113.66 tcp dport 9001 accept comment '"labtest"'
+fi
 ip netns exec sensor tcpdump -i sens0 -nn -s 0 -U -w "$OUT/sensor.pcap" 2>/dev/null & CAP=$!
 ip netns exec inet   tcpdump -i i-edge -nn -s 0 -U -w "$OUT/inet.pcap"   2>/dev/null & CAP2=$!
 ip netns exec office tcpdump -i o-rtr  -nn -s 0 -U -w "$OUT/office.pcap" 2>/dev/null & CAP3=$!

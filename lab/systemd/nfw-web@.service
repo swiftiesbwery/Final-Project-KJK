@@ -1,0 +1,14 @@
+[Unit]
+Description=Server web lab (nginx) di namespace %i
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+NetworkNamespacePath=/run/netns/%i
+ExecStart=/usr/sbin/nginx -c /etc/nfw/web/nginx-%i.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
