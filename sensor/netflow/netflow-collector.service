@@ -1,0 +1,17 @@
+[Unit]
+Description=NetFlow collector nfcapd pada namespace sensor
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/test -e /run/netns/sensor
+ExecStartPre=/usr/bin/install -d -m 0755 /var/log/nfw/netflow/raw
+ExecStartPre=/usr/bin/env nfexpire -u /var/log/nfw/netflow/raw -s 2G -t 7d
+ExecStart=/usr/sbin/ip netns exec sensor nfcapd -b 127.0.0.1 -p 2055 -w /var/log/nfw/netflow/raw -I sens0 -t 60 -z=lz4 -e -x "/opt/nfw/sensor/netflow/ekspor-ringkasan.sh %%d/%%f"
+Restart=always
+TimeoutStopSec=5
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
