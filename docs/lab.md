@@ -4,6 +4,10 @@ Seluruh jaringan kantor tiruan berjalan di dalam **satu VM** sebagai network nam
 
 ## Topologi
 
+![Topologi lab v2](img/topologi-lab.png)
+
+Rincian antarmuka:
+
 ```
  office  .50 ┐                                         ┌ inet .66 (penyerang)
  office2 .51 ┼ br-off  192.168.10.1 ┐                  │

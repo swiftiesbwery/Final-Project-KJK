@@ -20,16 +20,9 @@ Dua VM Azure di region Australia East (Ubuntu Server 24.04 LTS), dalam satu virt
 
 ## Arsitektur
 
-```
-office 192.168.10.0/24 ─┐
-dmz    172.16.10.0/24  ─┼─ router + firewall ── edge (NAT) ── internet 203.0.113.0/24
-data   172.16.20.0/24  ─┘        │ mirror (nftables dup, ingress)
-                                 ▼
-                       sensor: Zeek · Suricata · pcap · NetFlow
-                                 │
-                                 ▼  (VM-mgmt)
-                Loki ─► baseline & deteksi ─► threat intel ─► triage ─► Grafana
-```
+![Topologi lab v2: zona office, dmz, data, dan internet terhubung lewat router rtr; setiap paket yang masuk router disalin ke sensor sebelum firewall, lalu log dikirim Alloy ke Loki di VM-mgmt](docs/img/topologi-lab.png)
+
+Di VM-mgmt, alur analisisnya: Loki ─► baseline & deteksi ─► threat intel ─► triage ─► Grafana. Rincian topologi (antarmuka, MAC, DNS, layanan) ada di [docs/lab.md](docs/lab.md).
 
 - Seluruh zona berjalan sebagai network namespace di VM-lab. Router menyalin setiap paket yang masuk ke antarmuka sensor (`sens0`), sehingga sensor melihat semua flow antar-zona tanpa ada paket yang tercatat dua kali.
 - NAT berada setelah sensor, jadi sensor selalu melihat alamat internal.
