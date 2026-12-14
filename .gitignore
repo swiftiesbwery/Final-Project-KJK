@@ -29,3 +29,6 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- Cache Threat Intel ---
+intel/.cache/
