@@ -94,11 +94,22 @@ class BeaconingDetector:
                 if item.get("uid")
             ]
 
+            anomaly_score = min(
+                50,
+                round(30 + (1 - interval_cv / self.max_interval_cv) * 20)
+                if self.max_interval_cv > 0 else 50,
+            )
+            zone_score = max(
+                self.cfg.sensitivity(src_zone),
+                self.cfg.sensitivity(dst_zone),
+            ) * 10
+            risk_score = min(100, anomaly_score + zone_score)
+
             alerts.append(new_alert(
                 detector=self,
                 ts=event_ts,
                 severity="high",
-                score=80,
+                score=risk_score,
                 summary=(
                     f"Koneksi periodik terdeteksi dari {src_ip} ke "
                     f"{dst_ip}:{dst_port}/{proto}: {len(window_records)} "

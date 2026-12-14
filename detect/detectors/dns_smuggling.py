@@ -133,11 +133,32 @@ class DNSSmugglingDetector:
                 key=len,
             )
 
+            length_score = min(
+                25,
+                max(0, len(max_label) - self.min_label_length) / 2,
+            )
+            entropy_score = min(
+                25,
+                self._entropy(max_label) / self.min_label_entropy * 15,
+            )
+            volume_score = min(
+                25,
+                total_queries / max(self.max_queries, 1) * 15,
+            )
+            zone_score = max(
+                self.cfg.sensitivity(src_zone),
+                self.cfg.sensitivity(dst_zone),
+            ) * 10
+            risk_score = min(
+                100,
+                round(length_score + entropy_score + volume_score + zone_score),
+            )
+
             alerts.append(new_alert(
                 detector=self,
                 ts=event_ts,
                 severity="high",
-                score=85,
+                score=risk_score,
                 summary=(
                     f"Pola DNS mencurigakan dari {src_ip} ke domain "
                     f"{domain}: {total_queries} query dalam window "
