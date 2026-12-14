@@ -14,12 +14,12 @@
 # NAT ada di edge (setelah sensor), jadi sensor selalu melihat IP internal.
 # MAC dibuat tetap supaya rebuild lab tidak membuat semua host jadi "perangkat baru".
 # Kode zona di MAC: 0a office, 0d dmz, da data, ed link rtr-edge, ee internet.
-# Jalankan sebagai root. Tidak menyentuh eth0 VM.
+# Dijalankan oleh systemd lewat nfw-lab.service, JANGAN dijalankan manual:
+#   sudo systemctl restart nfw-lab
+# Service yang hidup di dalam namespace lab menempel ke nfw-lab.service (drop-in nfw-lab.conf),
+# jadi systemd yang mematikan dan menyalakan mereka. Tidak menyentuh eth0 VM.
 set -euo pipefail
 OFFLOAD="${OFFLOAD:-off}"
-# service yang hidup DI DALAM namespace lab: harus dimatikan sebelum namespace dihapus
-# dan dinyalakan lagi sesudahnya, supaya tidak tertinggal di namespace lama
-LAB_SERVICES="zeek-sensor nfw-resolver nfw-dns@inet nfw-dns@ext nfw-web@dmz nfw-web@ext nfw-web@inet postgresql@16-main"
 
 # namespace lama (v1) ikut disebut supaya sisa versi sebelumnya ikut terhapus
 NS="office office2 office3 dmz dns data rtr edge inet ext sensor"
@@ -45,8 +45,6 @@ inet i-edge 203.0.113.66/24 02:00:00:ee:00:66 x-inet
 ext  i-edge 203.0.113.80/24 02:00:00:ee:00:80 x-ext
 "
 
-# Hentikan service lab sebelum namespace lama dihapus.
-systemctl stop $LAB_SERVICES 2>/dev/null || true
 
 # perangkat colokan (plug-device.sh) ikut dicabut saat lab di-rebuild
 for ns in $(ip netns list | awk '{print $1}' | grep '^dev-' || true); do ip netns del "$ns"; rm -rf "/etc/netns/$ns"; done
@@ -136,7 +134,5 @@ for i in $(echo "$ZONE_HOSTS" | awk 'NF{print $7}') r-edge; do
   ip netns exec rtr nft "add rule netdev tap in_$i dup to \"mon0\""
 done
 
-# Nyalakan lagi service lab: sekarang mereka masuk ke namespace yang baru.
-systemctl start $LAB_SERVICES 2>/dev/null || true
 
 echo "lab v2 up (OFFLOAD=$OFFLOAD)"
