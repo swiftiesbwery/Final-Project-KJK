@@ -135,4 +135,9 @@ for i in $(echo "$ZONE_HOSTS" | awk 'NF{print $7}') r-edge; do
 done
 
 
+# Firewall router dari zones.yaml#allowed_flows + port-forward edge (mode: /etc/nfw/fw-mode).
+# Kalau gagal (mis. zones.yaml salah tulis), lab tetap naik TANPA firewall supaya sensor tetap jalan,
+# dan peringatannya tercatat di journal nfw-lab.
+/opt/nfw/lab/fw/fw-apply.sh || echo "PERINGATAN: firewall router GAGAL dipasang, lab berjalan tanpa firewall" >&2
+
 echo "lab v2 up (OFFLOAD=$OFFLOAD)"
