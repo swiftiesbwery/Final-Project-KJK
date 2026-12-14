@@ -32,3 +32,6 @@ Thumbs.db
 
 # --- Cache Threat Intel ---
 intel/.cache/
+
+# --- State engine deteksi (dibuat saat jalan) ---
+detect/state/

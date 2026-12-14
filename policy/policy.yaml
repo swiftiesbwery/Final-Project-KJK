@@ -67,6 +67,7 @@ policies:
       identity: [mac, zone]            # perangkat dikenali dari pasangan MAC + zona
       known_devices_file: policy/devices.yaml
       ignore_ipv6_link_local: true     # fe80::/10 (router solicitation dll.) bukan perangkat baru
+    attack: [T1200]                    # Hardware Additions (Initial Access), dicek di attack.mitre.org
 
   POL-05:
     name: Alur antar-zona di luar matriks

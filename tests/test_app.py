@@ -12,6 +12,8 @@ def test_build_engine_registers_all_detectors():
         "night_upload",
         "beaconing",
         "dns_smuggling",
+        "new_device",
+        "zone_matrix",
     ]
 
 
