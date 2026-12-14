@@ -7,6 +7,7 @@
 #   T4  tidak ada checksum salah / frame raksasa di salinan (offload sudah mati)
 #   T5  MAC asli perangkat office terlihat di salinan (dasar deteksi "New device")
 set -uo pipefail
+trap 'ip netns exec rtr nft delete table inet labtest 2>/dev/null || true' EXIT
 OUT="${OUT:-./out}"; rm -rf "$OUT"; mkdir -p "$OUT"
 SIZE=1000000; FAILS=0
 head -c $SIZE /dev/urandom > "$OUT/blob"
@@ -22,7 +23,7 @@ payload() { # payload <pcap> <filter> -> jumlah byte payload TCP
   tcpdump -r "$1" -nn "$2" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="length"){gsub(",","",$(i+1)); s+=$(i+1)}} END{print s+0}'
 }
 
-ip netns exec rtr nft delete table inet fw 2>/dev/null || true
+ip netns exec rtr nft delete table inet labtest 2>/dev/null || true
 ip netns exec sensor tcpdump -i sens0 -nn -s 0 -U -w "$OUT/sensor.pcap" 2>/dev/null & CAP=$!
 ip netns exec inet   tcpdump -i i-edge -nn -s 0 -U -w "$OUT/inet.pcap"   2>/dev/null & CAP2=$!
 ip netns exec office tcpdump -i o-rtr  -nn -s 0 -U -w "$OUT/office.pcap" 2>/dev/null & CAP3=$!
@@ -35,7 +36,7 @@ ip netns exec inet sh -c "timeout 15 nc -l -p 9001 > $OUT/rx2" & L2=$!; sleep 0.
 ip netns exec data sh -c "timeout 15 nc -q 1 203.0.113.66 9001 < $OUT/blob"; wait $L2
 
 ip netns exec rtr nft -f - <<'EOF'
-table inet fw {
+table inet labtest {
   chain forward_filter {
     type filter hook forward priority 0;
     ip saddr 172.16.10.0/24 ip daddr 192.168.10.0/24 tcp dport 22 counter drop
