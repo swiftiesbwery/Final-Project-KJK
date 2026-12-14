@@ -18,3 +18,4 @@ ip netns exec rtr nft -c -f "$OUT"            # cek dulu; kalau salah, firewall 
 ip netns exec rtr nft -f "$OUT"
 ip netns exec edge nft -f "$DIR/edge-portforward.nft"
 echo "firewall router terpasang: mode=$MODE, $(grep -c 'counter accept' "$OUT") alur diizinkan"
+[ -x /opt/nfw/response/nfw_respon.py ] && /opt/nfw/response/nfw_respon.py pulihkan || echo "PERINGATAN: gagal memulihkan blokir respon" >&2

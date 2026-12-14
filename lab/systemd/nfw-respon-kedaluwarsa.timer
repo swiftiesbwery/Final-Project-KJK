@@ -1,0 +1,9 @@
+[Unit]
+Description=Cek blokir kedaluwarsa tiap 5 menit
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target

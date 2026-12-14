@@ -1,0 +1,7 @@
+[Unit]
+Description=Tandai blokir lingkaran perbaikan yang sudah habis masa berlakunya
+After=nfw-lab.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nfw/response/nfw_respon.py kedaluwarsa
