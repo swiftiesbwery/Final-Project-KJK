@@ -35,6 +35,15 @@ data   172.16.20.0/24  ─┘        │ mirror (nftables dup, ingress)
 - NAT berada setelah sensor, jadi sensor selalu melihat alamat internal.
 - Flow dibandingkan dengan baseline per host. Perubahan memicu alert, setiap alert dicek ke threat intel dan diberi triage note, lalu ditampilkan di dashboard.
 
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [docs/lab.md](docs/lab.md) | Topologi lab, DNS, menjalankan lab lewat systemd, uji fondasi, mencolok perangkat baru |
+| [docs/firewall.md](docs/firewall.md) | Matriks zona, mode audit/enforce, cara memasang firewall router |
+| [docs/respon.md](docs/respon.md) | Lingkaran perbaikan firewall: usul, setujui, uji, cabut, kedaluwarsa |
+| [docs/pipeline.md](docs/pipeline.md) | Pengiriman log ke Loki, aturan waktu untuk konsumen log, urutan start Zeek dan Alloy |
+
 ## Struktur
 
 | Folder | Isi |
