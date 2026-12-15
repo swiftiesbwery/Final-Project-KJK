@@ -1,0 +1,10 @@
+[Unit]
+Description=Jalankan pemantau kesehatan sensor (POL-07) tiap 1 menit
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+Unit=sensor-health.service
+
+[Install]
+WantedBy=timers.target

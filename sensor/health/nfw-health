@@ -1,0 +1,10 @@
+/var/log/nfw/health-alerts.jsonl
+/var/log/nfw/health-status.jsonl
+{
+    daily
+    rotate 7
+    missingok
+    notifempty
+    compress
+    copytruncate
+}
