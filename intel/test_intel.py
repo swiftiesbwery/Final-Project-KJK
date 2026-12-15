@@ -128,3 +128,34 @@ def test_pol06_detector_pakai_zeek_ts_dan_lolos_skema():
     assert enriched["ti"]["match"] is True
     assert enriched["ti"]["feed"] == "lab-local"
     assert check_alert(enriched, VALIDATOR, final=False) == []
+
+
+def test_domain_ti_cocok_evil_test_dan_abaikan_domain_sah(tmp_path):
+    dom_file = tmp_path / "local_domains.txt"
+    dom_file.write_text("# domain jahat\nevil.test\n", encoding="utf-8")
+    local_ip = _write_local_feed(tmp_path)
+
+    snap = FeedStore(
+        local_feed_path=local_ip,
+        local_domain_path=dom_file,
+        cache_dir=tmp_path / "empty",
+    ).load(now=datetime(2026, 12, 15, 10, 0, 0, tzinfo=timezone.utc))
+
+    assert snap.domains == {"evil.test": "lab-local-domain"}
+
+    det = ThreatIntelDetector(snapshot=snap, zones=ZONES)
+    records = [
+        {"_log": "dns", "ts": 1797336682.0, "uid": "Cdns1", "id.orig_h": "192.168.10.51", "id.resp_h": "172.16.10.53", "id.resp_p": 53, "query": "abc123.evil.test"},
+        {"_log": "dns", "ts": 1797336683.0, "uid": "Cdns2", "id.orig_h": "192.168.10.52", "id.resp_h": "172.16.10.53", "id.resp_p": 53, "query": "web.corp.test"},
+        {"_log": "dns", "ts": 1797336684.0, "uid": "Cdns3", "id.orig_h": "192.168.10.52", "id.resp_h": "172.16.10.53", "id.resp_p": 53, "query": "notevil.test"},
+        {"_log": "ssl", "ts": 1797336685.0, "uid": "Cssl1", "id.orig_h": "192.168.10.50", "id.resp_h": "203.0.113.80", "id.resp_p": 443, "server_name": "backup.test"},
+        {"_log": "ssl", "ts": 1797336686.0, "uid": "Cssl2", "id.orig_h": "192.168.10.50", "id.resp_h": "203.0.113.99", "id.resp_p": 443, "server_name": "c2.evil.test"},
+    ]
+    alerts = det.process(records, datetime(2026, 12, 15, 11, 0, 0, tzinfo=timezone.utc))
+    assert len(alerts) == 2
+    for a in alerts:
+        enriched = enrich_alert(a, snapshot=snap, zones=ZONES)
+        assert enriched["ti"]["match"] is True
+        assert enriched["ti"]["feed"] == "lab-local-domain"
+        assert enriched["ti"]["indicator"] == "evil.test"
+        assert check_alert(enriched, VALIDATOR, final=False) == []

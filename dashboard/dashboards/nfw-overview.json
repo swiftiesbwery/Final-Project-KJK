@@ -527,6 +527,151 @@
         "mode": "markdown",
         "content": "| Policy | Tujuan | Detektor | Status |\n|---|---|---|---|\n| POL-01 | Night upload | Aura | Menunggu engine |\n| POL-02 | Beaconing | Aura | Menunggu engine |\n| POL-03 | DNS smuggling | Aura | Menunggu engine |\n| POL-04 | New device | Sabil | Menunggu integrasi |\n| POL-05 | Matriks zona | Sabil | Menunggu integrasi |\n| POL-06 | Threat intel | Arfa | Modul & unit test siap |\n| POL-07 | Kesehatan sensor | Rheza | Menunggu sensor POL-07 |\n\n*Catatan: Panel ini akan dihubungkan ke output test harness & data traceability resmi dari Azza (Orang 5).*"
       }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Jejak Lingkaran Perbaikan Firewall (nfw-respon)",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"nfw-respon\"} | json",
+          "queryType": "range",
+          "maxLines": 100
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "job": true,
+              "filename": true,
+              "detected_level": true,
+              "service_name": true
+            },
+            "indexByName": {
+              "ts": 0,
+              "peristiwa": 1,
+              "alert_id": 2,
+              "policy_id": 3,
+              "aksi": 4,
+              "target": 5,
+              "status": 6,
+              "oleh": 7,
+              "lolos": 8,
+              "keterangan": 9
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Top DNS Queries (Zeek dns.log)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(15, sum by (query, qtype_name) (count_over_time({job=\"zeek\", log=\"dns\"} | json [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "query": "Domain Query",
+              "qtype_name": "Type",
+              "Value": "Count",
+              "Value #A": "Count"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Top TLS SNI (Zeek ssl.log)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 53
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(15, sum by (server_name) (count_over_time({job=\"zeek\", log=\"ssl\"} | json | server_name!=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "server_name": "Server Name (SNI)",
+              "Value": "Connections",
+              "Value #A": "Connections"
+            }
+          }
+        }
+      ]
     }
   ]
 }
