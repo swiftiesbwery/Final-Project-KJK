@@ -83,9 +83,10 @@ policies:
     status: provisional
     severity: {default: high}
     params:
-      feeds: [lab-local, feodotracker]
+      feeds: [lab-local, lab-local-domain, feodotracker]
       local_feed_file: intel/local_feed.txt
-      cache_dir: intel/.cache               # TODO Arfa: tambah feed abuse.ch yang dipakai
+      local_domain_feed_file: intel/local_domains.txt
+      cache_dir: intel/.cache
       cache_max_age: "6h"
     attack: [T1071]
 

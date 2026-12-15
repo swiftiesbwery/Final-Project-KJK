@@ -1,4 +1,4 @@
-"""Pencocokan IP terhadap Threat Intel dengan filter anti-bocor IP privat/lab."""
+"""Pencocokan IP & domain terhadap Threat Intel dengan filter anti-bocor IP privat/lab."""
 
 from __future__ import annotations
 
@@ -96,18 +96,34 @@ def lookup_ip(
     return None
 
 
+def lookup_domain(domain: str | None, snapshot: FeedSnapshot) -> tuple[str, str] | None:
+    """Cocokkan domain/subdomain (mis. a1b2.evil.test -> evil.test). Return (feed, indicator) atau None."""
+    if not domain:
+        return None
+    norm = domain.strip().lower().rstrip(".")
+    if not norm:
+        return None
+
+    for bad_domain, feed in snapshot.domains.items():
+        if norm == bad_domain or norm.endswith("." + bad_domain):
+            return feed, bad_domain
+    return None
+
+
 def enrich_alert(
     alert: dict,
     snapshot: FeedSnapshot | None = None,
     zones: ZoneDirectory | None = None,
     now: datetime | None = None,
 ) -> dict:
-    """Isi field 'ti' pada alert sesuai schema/alert.schema.json."""
+    """Isi field 'ti' pada alert sesuai schema/alert.schema.json (IP maupun domain)."""
     out = copy.deepcopy(alert)
     src_ip = out.get("src_ip")
     dst_ip = out.get("dst_ip")
+    metrics = out.get("evidence", {}).get("metrics") or {}
+    domain_candidate = metrics.get("domain") or metrics.get("query") or metrics.get("server_name")
 
-    if src_ip is None and dst_ip is None:
+    if src_ip is None and dst_ip is None and not domain_candidate:
         out["ti"] = None
         return out
 
@@ -115,8 +131,12 @@ def enrich_alert(
     zdir = zones if zones is not None else ZoneDirectory()
     checked = utc_iso((now or datetime.now(timezone.utc)).astimezone(timezone.utc))
 
-    # Prioritaskan dst_ip (tujuan keluar/C2), lalu cek src_ip (penyerang masuk).
-    hit = lookup_ip(dst_ip, snap, zdir) or lookup_ip(src_ip, snap, zdir)
+    # Prioritaskan dst_ip, lalu src_ip, lalu domain di evidence.metrics (untuk DNS smuggling).
+    hit = (
+        lookup_ip(dst_ip, snap, zdir)
+        or lookup_ip(src_ip, snap, zdir)
+        or lookup_domain(domain_candidate, snap)
+    )
 
     out["ti"] = {
         "match": hit is not None,
