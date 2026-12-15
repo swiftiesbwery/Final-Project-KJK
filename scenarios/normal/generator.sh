@@ -157,7 +157,8 @@ lab_ready() { # semua namespace yang dipakai harus ada
 
 selftest() { # coba setiap aktivitas sekali, tampilkan rc (0 = berhasil)
   local before
-  before=$(wc -l < "$RUNLOG" 2>/dev/null || echo 0)
+  before=0
+  [ -f "$RUNLOG" ] && before=$(wc -l < "$RUNLOG")   # file belum ada saat run pertama
   fetch office  "http://web/"
   fetch office  "https://web/"
   fetch office2 "https://www.test/"
