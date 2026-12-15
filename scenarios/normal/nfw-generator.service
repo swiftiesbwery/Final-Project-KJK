@@ -1,0 +1,17 @@
+# Generator trafik normal Network Flow Watch (pemilik: Azza).
+# Pasang:  sudo install -m 644 nfw-generator.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now nfw-generator
+# Lab restart: Sabil mendaftarkan service ini ke nfw-lab.service supaya ikut mati/nyala
+# bersama namespace lab (kalau tidak, generator tertinggal di namespace lama dan "buta").
+[Unit]
+Description=NFW generator trafik normal (Azza)
+After=nfw-lab.service
+
+[Service]
+Type=simple
+ExecStart=/opt/nfw/scenarios/normal/generator.sh run
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
