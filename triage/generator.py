@@ -60,6 +60,16 @@ def _format_sessions_step(alert: dict, session_summary: dict | None) -> str:
     return "Ringkasan dari evidence sensor: " + ", ".join(parts)
 
 
+def _conn_state_pol05(alert: dict) -> str:
+    """conn_state untuk POL-05. Detektor zone_matrix menulis list `conn_states`;
+    `conn_state` (satu nilai) tetap dibaca untuk alert lama."""
+    m = alert.get("evidence", {}).get("metrics", {}) or {}
+    states = m.get("conn_states")
+    if isinstance(states, list) and states:
+        return ",".join(str(s) for s in states)
+    return str(m.get("conn_state") or "-")
+
+
 def _format_host_log_step(alert: dict) -> str:
     pol = alert.get("policy_id", "")
     src_ip = alert.get("src_ip") or "host sumber"
@@ -70,7 +80,7 @@ def _format_host_log_step(alert: dict) -> str:
         "POL-02": f"Agen log host belum terpasang di lab; periksa proses/cron yang menghubungi {dst_ip} di {src_ip}",
         "POL-03": f"Cek log resolver DMZ ({dst_ip}) dan proses pengirim query DNS pada {src_ip}",
         "POL-04": f"Cek daftar perangkat terdaftar (policy/devices.yaml) untuk MAC {alert.get('evidence', {}).get('src_mac') or '-'}",
-        "POL-05": f"Cek conn_state firewall ({alert.get('evidence', {}).get('metrics', {}).get('conn_state', '-')}) & layanan pada {src_ip}",
+        "POL-05": f"Cek conn_state firewall ({_conn_state_pol05(alert)}) & layanan pada {src_ip}",
         "POL-06": f"Indikator TI cocok di feed; cek proses jaringan aktif pada {src_ip}",
         "POL-07": "Cek status service zeek-sensor/alloy/suricata, disk df -h, dan dmesg (OOM) di VM-lab",
     }

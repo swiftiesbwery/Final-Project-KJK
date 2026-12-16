@@ -81,3 +81,15 @@ def test_hitung_session_memakai_ts_zeek_dalam_window():
     triaged = triage_alert(alert, zeek_records=records)
     assert "2 session Zeek cocok" in triaged["triage"]["sessions"]
     assert check_alert(triaged, VALIDATOR, final=True) == []
+
+
+def test_pol05_host_log_membaca_conn_states_dari_detektor():
+    """Detektor zone_matrix (POL-05) menulis metrics.conn_states (list), bukan conn_state."""
+    from triage.generator import triage_alert
+    alert = {"id": "a-1", "policy_id": "POL-05", "severity": "medium", "score": 45,
+             "src_ip": "192.168.10.50", "dst_ip": "172.16.20.10", "src_zone": "office", "dst_zone": "data",
+             "summary": "uji", "evidence": {"zeek_uids": [], "window_start": "2026-12-16T20:00:00Z",
+             "window_end": "2026-12-16T20:00:00Z", "metrics": {"conn_states": ["REJ", "S0"]}}}
+    assert "(REJ,S0)" in triage_alert(alert)["triage"]["host_log"]
+    alert["evidence"]["metrics"] = {"conn_state": "SF"}
+    assert "(SF)" in triage_alert(alert)["triage"]["host_log"]
