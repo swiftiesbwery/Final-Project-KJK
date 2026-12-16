@@ -22,7 +22,7 @@ def build_engine():
     cfg = Config()
 
     detectors = [
-        NightUploadDetector(cfg),
+        NightUploadDetector(cfg, state_path=STATE_DIR / "pol01-riwayat.json"),
         BeaconingDetector(cfg),
         DNSSmugglingDetector(cfg),
         NewDeviceDetector(cfg, state_path=STATE_DIR / "pol04-perangkat-dilaporkan.json"),
