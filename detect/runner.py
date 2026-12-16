@@ -1,15 +1,17 @@
 """Runner deteksi kontinu dan pengirim alert ke Loki."""
 
 import json
+import os
 import time
 from datetime import datetime
+from pathlib import Path
 
 import requests
 
-from detect.app import build_engine
+from detect.app import STATE_DIR, build_engine
 from detect.sources import LokiSource
 
-LOKI_URL = "http://10.50.0.5:3100"
+LOKI_URL = os.environ.get("NFW_LOKI_URL", "http://10.50.0.5:3100")
 POLL_INTERVAL = 30
 
 
@@ -33,6 +35,7 @@ class LokiWriter:
             streams.append({
                 "stream": {
                     "job": "nfw-alert",
+                    "source": "engine",
                     "policy_id": alert["policy_id"],
                     "detector": alert["detector"],
                     "severity": alert["severity"],
@@ -52,26 +55,60 @@ class LokiWriter:
         return len(streams)
 
 
+class Antrean:
+    """Alert yang belum berhasil terkirim, disimpan ke file.
+
+    Cooldown sudah mencatat alert sebelum dikirim, jadi tanpa antrean ini
+    alert akan hilang kalau Loki sedang mati.
+    """
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.isi = []
+        if self.path.exists():
+            self.isi = json.loads(self.path.read_text(encoding="utf-8"))
+
+    def tambah(self, alerts):
+        if alerts:
+            self.isi.extend(alerts)
+            self._simpan()
+
+    def kirim(self, writer):
+        if not self.isi:
+            return []
+        writer.write(self.isi)  # kalau gagal, isi antrean tetap ada
+        terkirim, self.isi = self.isi, []
+        self._simpan()
+        return terkirim
+
+    def _simpan(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        sementara = self.path.with_suffix(".tmp")
+        sementara.write_text(json.dumps(self.isi), encoding="utf-8")
+        os.replace(sementara, self.path)
+
+
 def main():
     engine = build_engine()
-    source = LokiSource()
-    writer = LokiWriter()
+    source = LokiSource(url=LOKI_URL)
+    writer = LokiWriter(LOKI_URL)
+    antrean = Antrean(STATE_DIR / "antrean-kirim.json")
 
     print("Detection Engine aktif.")
     print(f"Input : {LOKI_URL} (job=zeek)")
-    print(f"Output: {LOKI_URL} (job=nfw-alert)")
+    print(f"Output: {LOKI_URL} (job=nfw-alert, source=engine)")
     print(f"Polling setiap {POLL_INTERVAL} detik.")
     print("Tekan Ctrl+C untuk berhenti.")
 
     while True:
         try:
             now = datetime.now().astimezone()
-            alerts = engine.run(source, now)
+            antrean.tambah(engine.run(source, now))
+            terkirim = antrean.kirim(writer)
 
-            if alerts:
-                sent = writer.write(alerts)
-                print(f"[ALERT] {sent} alert berhasil dikirim ke Loki.")
-                for alert in alerts:
+            if terkirim:
+                print(f"[ALERT] {len(terkirim)} alert berhasil dikirim ke Loki.")
+                for alert in terkirim:
                     print(
                         f"{alert['policy_id']} | "
                         f"{alert['severity']} | "
