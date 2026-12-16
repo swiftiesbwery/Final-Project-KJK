@@ -38,7 +38,11 @@ policies:
     params:
       window: "15m"
       min_connections: 10              # minimal koneksi ke tujuan yang sama
-      max_interval_cv: 0.2             # koefisien variasi interval (makin kecil makin teratur)
+      max_interval_cv: 0.15            # koefisien variasi interval (makin kecil makin teratur).
+                                       # Fase 4 (usulan, perlu persetujuan Aura/Azza): 0.2 -> 0.15. Data 13-16 Des
+                                       # (uji/bukti/P5-cv-evaluasi.txt): 5 FP dari jeda acak generator ber-CV 0.177-0.1997;
+                                       # semua beacon kartu/uji beban ber-CV <= 0.00012. 0.15 masih menerima jitter
+                                       # beacon seragam sampai +-26% (CV = jitter/sqrt(3)).
       min_interval: "5s"
       max_interval: "10m"
     attack: [T1071]
