@@ -128,11 +128,24 @@ class NightUploadDetector:
 
             src_mac = current["macs"][0] if current["macs"] else None
 
+            src_zone = self.cfg.zone_of(src_ip)
+            dst_zone = self.cfg.zone_of(dst_ip)
+
+            anomaly_ratio = current_bytes / max(
+                baseline_p95 * self.factor, 1
+            )
+            anomaly_score = min(50, 30 + anomaly_ratio * 5)
+            zone_score = max(
+                self.cfg.sensitivity(src_zone),
+                self.cfg.sensitivity(dst_zone),
+            ) * 10
+            risk_score = min(100, round(anomaly_score + zone_score))
+
             alerts.append(new_alert(
                 detector=self,
                 ts=event_ts,
                 severity=severity,
-                score=85,
+                score=risk_score,
                 summary=(
                     f"Upload keluar tidak wajar dari {src_ip}: "
                     f"{current_bytes} byte dalam window 10 menit, "
