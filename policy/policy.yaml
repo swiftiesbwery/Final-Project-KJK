@@ -113,3 +113,8 @@ allowlist:
     dst: "172.16.10.10"
     reason: "Health check monitoring web internal tiap 30 detik dari office3. Periodik karena dijadwalkan, bukan beacon C2."
     until: null
+  - policy: POL-02
+    src: "192.168.10.52"
+    dst: "172.16.10.53"
+    reason: "Query DNS pendamping health check office3 ke resolver lab. Periodik karena health check terjadwal, bukan beacon C2."
+    until: null

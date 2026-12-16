@@ -36,6 +36,9 @@ LOOKALIKE_WINDOW_S = 900
 
 GEN_HOST_IP = {"office": "192.168.10.50", "office2": "192.168.10.51", "office3": "192.168.10.52",
                "dmz": "172.16.10.10", "data": "172.16.20.10"}
+# Alert dari IP ini untuk POL yang sama dianggap bagian dari tes yang sama, bukan FP:
+# query DNS smuggling diteruskan resolver ke DNS penyerang, jadi engine juga melihat resolver -> penyerang.
+RELATED_SRC = {"POL-03": {"172.16.10.53"}}
 POLICIES = ["POL-01", "POL-02", "POL-03", "POL-04", "POL-05", "POL-06", "POL-07"]
 
 
@@ -69,6 +72,8 @@ def load_tests(runs, since=None):
         t = tests.setdefault(r["test_id"], {"test_id": r["test_id"], "pol": r["expect_pol"],
                                             "card": r["card"], "host": r["host"],
                                             "src_ip": r.get("src_ip"), "dst": r.get("dst")})
+        if r.get("src_ip") and not t.get("src_ip"):
+            t["src_ip"] = r["src_ip"]          # mis. IP perangkat baru dari event "device"
         if r["event"] == "start":
             t["start"] = ts(r["ts"])
         elif r["event"] == "end":
@@ -92,6 +97,11 @@ def match(tests, alerts, now):
                  if a.get("policy_id") == t["pol"]
                  and t["start"] - timedelta(seconds=5) <= ts(a["ts"]) <= limit
                  and (t["src_ip"] is None or a.get("src_ip") == t["src_ip"])]
+        related = [i for i, a in enumerate(alerts)
+                   if a.get("policy_id") == t["pol"] and a.get("src_ip") in RELATED_SRC.get(t["pol"], ())
+                   and t["start"] - timedelta(seconds=5) <= ts(a["ts"]) <= limit]
+        used.update(related)
+        t = {**t, "related": len(related)}
         if cands:
             for i, _ in cands:
                 used.add(i)
@@ -186,10 +196,10 @@ def report(rows, look, unexplained, missing, validator, alerts_n):
         t = times.get(p)
         L.append(f"| {p} | {v['TP']} | {v['FN']} | {v['FP']} | {v['TN']} | "
                  f"{f'{min(t)} / {max(t)}' if t else '-'} |")
-    L.append("\n## Tes skenario (serangan yang dipicu)\n\n| ID tes | Policy | Kartu | Host | Hasil | Alert | Severity | Deteksi (dtk) |\n|---|---|---|---|---|---|---|---|")
+    L.append("\n## Tes skenario (serangan yang dipicu)\n\n| ID tes | Policy | Kartu | Host | Hasil | Alert | Severity | Deteksi (dtk) | Alert terkait |\n|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         L.append(f"| {r['test_id']} | {r['pol']} | {r['card']} | {r['host']} | **{r['outcome']}** | "
-                 f"{r['alert_id'] or '-'} | {r['severity'] or '-'} | {r['detect_s'] if r['detect_s'] is not None else '-'} |")
+                 f"{r['alert_id'] or '-'} | {r['severity'] or '-'} | {r['detect_s'] if r['detect_s'] is not None else '-'} | {r.get('related', 0)} |")
     L.append("\n## Aktivitas sah mirip serangan (generator)\n\n| Policy | Host | Jumlah kejadian | Hasil | Alert |\n|---|---|---|---|---|")
     for r in look:
         L.append(f"| {r['pol']} | {r['host']} | {r['events']} | **{r['outcome']}** | {r['alert_id'] or '-'} |")
@@ -215,6 +225,7 @@ def main():
     ap.add_argument("--activity", default="/var/log/nfw-generator/activity.jsonl")
     ap.add_argument("--since", help="hanya tes mulai waktu ini (ISO UTC), mis. 2026-12-16T09:00:00Z")
     ap.add_argument("--out", help="tulis laporan Markdown ke file ini")
+    ap.add_argument("--skip-mock", action="store_true", help="abaikan alert ber-id a-mock-* (alert asli saja)")
     ap.add_argument("--mock-alerts", metavar="FILE", help="buat alert tiruan dari run log lalu keluar")
     a = ap.parse_args()
 
@@ -226,11 +237,19 @@ def main():
         make_mock(tests, a.mock_alerts)
         return
 
-    alerts = sorted(read_jsonl(a.alerts), key=lambda x: x.get("ts", ""))
+    win_start = since or tests[0]["start"]
+    win_end = max(t["end"] for t in tests) + timedelta(seconds=max(TIMEOUT_S.values()))
+    raw = [x for x in read_jsonl(a.alerts) if x.get("ts")]
+    if a.skip_mock:
+        raw = [x for x in raw if not str(x.get("id", "")).startswith("a-mock")]
+    alerts = sorted([x for x in raw if win_start - timedelta(seconds=5) <= ts(x["ts"]) <= win_end],
+                    key=lambda x: x["ts"])
+    dropped = len(raw) - len(alerts)
+    if dropped:
+        print(f"info: {dropped} alert di luar jendela uji {win_start:%H:%M}-{win_end:%H:%M}Z diabaikan",
+              file=sys.stderr)
     now = datetime.now(timezone.utc)
     rows, leftovers = match(tests, alerts, now)
-    win_start = since or tests[0]["start"]
-    win_end = max(t["end"] for t in tests) + timedelta(seconds=DEFAULT_TIMEOUT_S)
     look, unexplained = classify_lookalikes(read_jsonl(a.activity), leftovers, win_start, win_end)
     missing = triage_missing(alerts)
     validator = run_validator(a.alerts)
