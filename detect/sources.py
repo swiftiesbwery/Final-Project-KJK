@@ -106,7 +106,8 @@ class LokiSource:
 
         return amount * units[unit]
 
-    def read(self) -> list[dict]:
+    def _query(self) -> list[dict]:
+        """Hasil mentah query_range: daftar stream Loki."""
         end = datetime.now(timezone.utc)
         start = end - timedelta(seconds=self._get_lookback_seconds())
 
@@ -124,10 +125,28 @@ class LokiSource:
 
         response.raise_for_status()
 
-        data = response.json()
+        return response.json().get("data", {}).get("result", [])
+
+    def read_lines(self) -> list[dict]:
+        """Setiap baris JSON apa adanya (dipakai untuk alert POL-07)."""
         records = []
 
-        for stream in data.get("data", {}).get("result", []):
+        for stream in self._query():
+            for _, line in stream.get("values", []):
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+
+                if isinstance(record, dict):
+                    records.append(record)
+
+        return records
+
+    def read(self) -> list[dict]:
+        records = []
+
+        for stream in self._query():
             log_type_value = stream.get("stream", {}).get("log", "unknown")
 
             for _, line in stream.get("values", []):

@@ -3,13 +3,17 @@
 import json
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 
 from detect.app import STATE_DIR, build_engine
 from detect.sources import LokiSource
+from intel.feed import FeedStore
+from intel.lookup import ZoneDirectory
+from tools.validate_alerts import check_alert, load_validator
+from triage.generator import enrich_and_triage, triage_alert
 
 LOKI_URL = os.environ.get("NFW_LOKI_URL", "http://10.50.0.5:3100")
 POLL_INTERVAL = 30
@@ -55,6 +59,50 @@ class LokiWriter:
         return len(streams)
 
 
+class HealthSource(LokiSource):
+    """Alert POL-07 dari sensor (job=nfw-health). Tiap baris sudah berupa alert jadi.
+
+    Lookback dibuat 1 jam supaya alert tidak terlewat kalau runner sempat mati.
+    Alert yang terbaca berulang ditahan oleh cooldown.
+    """
+
+    def __init__(self, url=LOKI_URL, lookback="1h"):
+        super().__init__(url=url, query='{job="nfw-health"}', lookback=lookback)
+        self.validator = load_validator()
+
+    def read(self):
+        alerts = []
+        for record in self.read_lines():
+            if not check_alert(record, self.validator, final=False):
+                alerts.append(record)
+        return alerts
+
+
+def lengkapi(alerts, zones, loki_url=LOKI_URL, now=None, feed_store=None):
+    """Isi ti dan triage di setiap alert. Tidak boleh ada alert yang hilang."""
+    if not alerts:
+        return []
+
+    now = now or datetime.now(timezone.utc)
+    try:
+        snapshot = (feed_store or FeedStore()).load(now=now)
+    except Exception as error:
+        print(f"[WARN] Feed TI gagal dimuat: {error}")
+        snapshot = None
+
+    hasil = []
+    for alert in alerts:
+        try:
+            hasil.append(enrich_and_triage(
+                alert, snapshot=snapshot, zones=zones, loki_url=loki_url, now=now
+            ))
+        except Exception as error:
+            # Triage wajib ada, jadi tetap dibuat walau TI gagal.
+            print(f"[WARN] Enrichment {alert['id']} gagal: {error}")
+            hasil.append(triage_alert(alert))
+    return hasil
+
+
 class Antrean:
     """Alert yang belum berhasil terkirim, disimpan ke file.
 
@@ -93,17 +141,22 @@ def main():
     source = LokiSource(url=LOKI_URL)
     writer = LokiWriter(LOKI_URL)
     antrean = Antrean(STATE_DIR / "antrean-kirim.json")
+    health = HealthSource(LOKI_URL)
+    zones = ZoneDirectory()
+    feed_store = FeedStore()
 
     print("Detection Engine aktif.")
-    print(f"Input : {LOKI_URL} (job=zeek)")
+    print(f"Input : {LOKI_URL} (job=zeek, job=nfw-health)")
     print(f"Output: {LOKI_URL} (job=nfw-alert, source=engine)")
     print(f"Polling setiap {POLL_INTERVAL} detik.")
     print("Tekan Ctrl+C untuk berhenti.")
 
     while True:
         try:
-            now = datetime.now().astimezone()
-            antrean.tambah(engine.run(source, now))
+            now = datetime.now(timezone.utc)
+            alerts = engine.run(source, now)
+            alerts += engine.flood_filter.filter(health.read())
+            antrean.tambah(lengkapi(alerts, zones, now=now, feed_store=feed_store))
             terkirim = antrean.kirim(writer)
 
             if terkirim:
