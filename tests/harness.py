@@ -40,6 +40,32 @@ GEN_HOST_IP = {"office": "192.168.10.50", "office2": "192.168.10.51", "office3":
 # query DNS smuggling diteruskan resolver ke DNS penyerang, jadi engine juga melihat resolver -> penyerang.
 RELATED_SRC = {"POL-03": {"172.16.10.53"}}
 POLICIES = ["POL-01", "POL-02", "POL-03", "POL-04", "POL-05", "POL-06", "POL-07"]
+# Indikator threat intel lab (feed lokal milik Arfa). Kartu yang menyentuh indikator ini SEHARUSNYA juga
+# memicu POL-06; alert POL-06 itu deteksi sekunder yang benar, bukan FP.
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _baca_feed(nama):
+    p = ROOT / "intel" / nama
+    if not p.exists():
+        return set()
+    return {b.strip().lower() for b in p.read_text().splitlines() if b.strip() and not b.startswith("#")}
+
+
+TI_IPS = _baca_feed("local_feed.txt")
+TI_DOMAINS = _baca_feed("local_domains.txt")
+
+
+def dst_ip(test):
+    """IP tujuan dari field dst run log ('203.0.113.66:80' -> '203.0.113.66'; '-' -> None)."""
+    d = (test.get("dst") or "").rsplit(":", 1)[0]
+    return d if d.count(".") == 3 else None
+
+
+def ti_expected(test):
+    """True kalau tes menyentuh indikator TI lab (IP tujuan atau domain kartu DNS)."""
+    dom = str((test.get("extra") or {}).get("domain") or "").lower()
+    return (dst_ip(test) or "") in TI_IPS or any(dom == d or dom.endswith("." + d) for d in TI_DOMAINS if dom)
 
 
 def ts(s):
@@ -71,11 +97,13 @@ def load_tests(runs, since=None):
     for r in runs:
         t = tests.setdefault(r["test_id"], {"test_id": r["test_id"], "pol": r["expect_pol"],
                                             "card": r["card"], "host": r["host"],
-                                            "src_ip": r.get("src_ip"), "dst": r.get("dst")})
+                                            "src_ip": r.get("src_ip"), "dst": r.get("dst"),
+                                            "extra": {}})
         if r.get("src_ip") and not t.get("src_ip"):
             t["src_ip"] = r["src_ip"]          # mis. IP perangkat baru dari event "device"
         if r["event"] == "start":
             t["start"] = ts(r["ts"])
+            t["extra"] = r.get("extra") or {}
         elif r["event"] == "end":
             t["end"] = ts(r["ts"])
             t["status"] = (r.get("extra") or {}).get("status", "?")
@@ -93,15 +121,28 @@ def match(tests, alerts, now):
     rows = []
     for t in tests:
         limit = t["end"] + timedelta(seconds=TIMEOUT_S.get(t["pol"], DEFAULT_TIMEOUT_S))
+        tujuan = dst_ip(t)
         cands = [(i, a) for i, a in enumerate(alerts)
                  if a.get("policy_id") == t["pol"]
                  and t["start"] - timedelta(seconds=5) <= ts(a["ts"]) <= limit
-                 and (t["src_ip"] is None or a.get("src_ip") == t["src_ip"])]
+                 and (t["src_ip"] is None or a.get("src_ip") == t["src_ip"])
+                 # tujuan juga harus cocok, supaya dua tes dari host yang sama tidak berbagi alert
+                 and (tujuan is None or a.get("dst_ip") in (None, tujuan))]
         related = [i for i, a in enumerate(alerts)
                    if a.get("policy_id") == t["pol"] and a.get("src_ip") in RELATED_SRC.get(t["pol"], ())
                    and t["start"] - timedelta(seconds=5) <= ts(a["ts"]) <= limit]
         used.update(related)
-        t = {**t, "related": len(related)}
+        # Deteksi sekunder POL-06: tes menyentuh indikator TI -> alert POL-06 dari host tes (atau resolver
+        # untuk kartu DNS) ke tujuan tes / resolver, di jendela tes yang sama.
+        ti_hits = []
+        if ti_expected(t) and t["pol"] != "POL-06":
+            asal = {t["src_ip"]} | RELATED_SRC.get(t["pol"], set())
+            ti_hits = [i for i, a in enumerate(alerts)
+                       if a.get("policy_id") == "POL-06" and a.get("src_ip") in asal
+                       and t["start"] - timedelta(seconds=5) <= ts(a["ts"]) <= limit]
+            used.update(ti_hits)
+        t = {**t, "related": len(related), "ti_expected": ti_expected(t) and t["pol"] != "POL-06",
+             "ti_alerts": [alerts[i].get("id") for i in ti_hits]}
         if cands:
             for i, _ in cands:
                 used.add(i)
@@ -183,6 +224,8 @@ def report(rows, look, unexplained, missing, validator, alerts_n):
     for r in rows:
         if r["outcome"] in ("TP", "FN"):
             m[r["pol"]][r["outcome"]] += 1
+        if r.get("ti_expected") and r["outcome"] in ("TP", "FN"):
+            m["POL-06"]["TP" if r["ti_alerts"] else "FN"] += 1
     for r in look:
         m.setdefault(r["pol"], {"TP": 0, "FN": 0, "FP": 0, "TN": 0})[r["outcome"]] += 1
     for a in unexplained:
@@ -200,6 +243,13 @@ def report(rows, look, unexplained, missing, validator, alerts_n):
     for r in rows:
         L.append(f"| {r['test_id']} | {r['pol']} | {r['card']} | {r['host']} | **{r['outcome']}** | "
                  f"{r['alert_id'] or '-'} | {r['severity'] or '-'} | {r['detect_s'] if r['detect_s'] is not None else '-'} | {r.get('related', 0)} |")
+    sek = [r for r in rows if r.get("ti_expected")]
+    if sek:
+        L.append("\n## Deteksi sekunder POL-06 (kartu menyentuh indikator threat intel lab)\n\n"
+                 "Dihitung di baris POL-06 matriks. FN di sini bisa juga akibat cooldown 10 menit (policy+src+dst).\n\n"
+                 "| ID tes | Kartu | Tujuan | Alert POL-06 |\n|---|---|---|---|")
+        for r in sek:
+            L.append(f"| {r['test_id']} | {r['card']} | {r['dst']} | {', '.join(r['ti_alerts']) or '**tidak ada**'} |")
     L.append("\n## Aktivitas sah mirip serangan (generator)\n\n| Policy | Host | Jumlah kejadian | Hasil | Alert |\n|---|---|---|---|---|")
     for r in look:
         L.append(f"| {r['pol']} | {r['host']} | {r['events']} | **{r['outcome']}** | {r['alert_id'] or '-'} |")
@@ -224,21 +274,26 @@ def main():
     ap.add_argument("--alerts", help="file JSONL alert (tiruan atau ekspor Loki)")
     ap.add_argument("--activity", default="/var/log/nfw-generator/activity.jsonl")
     ap.add_argument("--since", help="hanya tes mulai waktu ini (ISO UTC), mis. 2026-12-16T09:00:00Z")
+    ap.add_argument("--until", help="akhir jendela penilaian (ISO UTC). Wajib untuk uji pasif tanpa tes kartu "
+                                    "(hanya lookalike generator + alert tanpa penyebab); default: akhir tes terakhir + timeout")
     ap.add_argument("--out", help="tulis laporan Markdown ke file ini")
     ap.add_argument("--skip-mock", action="store_true", help="abaikan alert ber-id a-mock-* (alert asli saja)")
     ap.add_argument("--mock-alerts", metavar="FILE", help="buat alert tiruan dari run log lalu keluar")
     a = ap.parse_args()
 
     since = ts(a.since) if a.since else None
+    until = ts(a.until) if a.until else None
     tests = load_tests(read_jsonl(a.runs), since)
-    if not tests:
-        sys.exit("tidak ada tes di run log. Jalankan skrip kartu dulu.")
+    if until:
+        tests = [t for t in tests if t["start"] <= until]
+    if not tests and not (since and until):
+        sys.exit("tidak ada tes di run log. Jalankan skrip kartu dulu (atau beri --since dan --until untuk uji pasif).")
     if a.mock_alerts:
         make_mock(tests, a.mock_alerts)
         return
 
     win_start = since or tests[0]["start"]
-    win_end = max(t["end"] for t in tests) + timedelta(seconds=max(TIMEOUT_S.values()))
+    win_end = until or max(t["end"] for t in tests) + timedelta(seconds=max(TIMEOUT_S.values()))
     raw = [x for x in read_jsonl(a.alerts) if x.get("ts")]
     if a.skip_mock:
         raw = [x for x in raw if not str(x.get("id", "")).startswith("a-mock")]
