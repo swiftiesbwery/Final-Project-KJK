@@ -8,14 +8,15 @@
 # TODO(cek dengan Sabil): IP/MAC perangkat baru dan cara mencabutnya; diisi ke run log kalau tersedia.
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 
-NAME="rogue-$(date -u +%H%M%S)"
+# plug-device.sh Sabil: nama hanya huruf kecil + angka, maks 10 karakter (tanpa tanda hubung).
+NAME="dev$(date -u +%H%M%S)"            # mis. dev181530 = 9 karakter
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) NAME=$2; shift 2 ;;
     *) die "opsi tidak dikenal: $1" ;;
   esac
 done
-[[ "$NAME" =~ ^[a-z0-9-]{1,15}$ ]] || die "nama: huruf kecil/angka/-, maks 15 karakter"
+[[ "$NAME" =~ ^[a-z0-9]{1,10}$ ]] || die "nama: huruf kecil/angka saja, maks 10 karakter (aturan plug-device.sh)"
 require_root
 PLUG=/opt/nfw/lab/plug-device.sh
 [ -x "$PLUG" ] || die "$PLUG tidak ada"
