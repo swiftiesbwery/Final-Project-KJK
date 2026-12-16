@@ -1,5 +1,3 @@
-
-
 """Inisialisasi Engine dan detector."""
 
 from datetime import datetime, timezone
@@ -14,6 +12,7 @@ from detect.detectors.beaconing import BeaconingDetector
 from detect.detectors.dns_smuggling import DNSSmugglingDetector
 from detect.detectors.new_device import NewDeviceDetector
 from detect.detectors.zone_matrix import ZoneMatrixDetector
+from intel.detector import ThreatIntelDetector
 
 # State detektor yang harus bertahan antar-run (tidak masuk git)
 STATE_DIR = ROOT / "detect" / "state"
@@ -28,6 +27,7 @@ def build_engine():
         DNSSmugglingDetector(cfg),
         NewDeviceDetector(cfg, state_path=STATE_DIR / "pol04-perangkat-dilaporkan.json"),
         ZoneMatrixDetector(cfg),
+        ThreatIntelDetector(),
     ]
 
     flood_filter = FloodFilter.from_config(cfg)

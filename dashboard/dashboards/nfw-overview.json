@@ -21,7 +21,7 @@
         "name": "source",
         "label": "Alert Source",
         "type": "custom",
-        "query": "All : .*,Live : ,Mock : mock,Replay : replay",
+        "query": "All : .*,Engine : engine,Replay : replay",
         "current": {
           "text": "All",
           "value": ".*"
@@ -33,13 +33,8 @@
             "selected": true
           },
           {
-            "text": "Live (tanpa tag source)",
-            "value": "^$",
-            "selected": false
-          },
-          {
-            "text": "Mock",
-            "value": "mock",
+            "text": "Engine (live)",
+            "value": "engine",
             "selected": false
           },
           {
@@ -151,7 +146,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"nfw-alert\", source=~\"$source\"} | json | policy_id=~\"$policy_id\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\" [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -186,7 +181,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"nfw-alert\", source=~\"$source\"} | json | ti_match=\"true\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | ti_match=\"true\" [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -234,7 +229,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"nfw-alert\", source=~\"$source\"} | json | triage_decision=\"\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | triage_decision=\"\" [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -283,7 +278,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (id_orig_h, id_resp_h, id_resp_p, proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json | id_orig_h!~\"fe80:.*\" [$__range]))",
+          "expr": "sum by (id_orig_h, id_resp_h, id_resp_p, proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json | __error__=\"\" | id_orig_h!~\"fe80:.*\" [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -389,7 +384,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"nfw-alert\", source=~\"$source\"} | json | policy_id=~\"$policy_id\"",
+          "expr": "{job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\"",
           "queryType": "range",
           "maxLines": 200
         }
@@ -457,7 +452,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"nfw-alert\", source=~\"$source\"} | json | policy_id=~\"$policy_id\"",
+          "expr": "{job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\"",
           "queryType": "range",
           "maxLines": 100
         }
@@ -508,7 +503,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json [$__interval]))",
+          "expr": "sum by (proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json | __error__=\"\" [$__interval]))",
           "legendFormat": "{{proto}}"
         }
       ]
@@ -603,7 +598,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(15, sum by (query, qtype_name) (count_over_time({job=\"zeek\", log=\"dns\"} | json [$__range])))",
+          "expr": "topk(15, sum by (query, qtype_name) (count_over_time({job=\"zeek\", log=\"dns\"} | json | __error__=\"\" [$__range])))",
           "queryType": "instant"
         }
       ],
@@ -647,7 +642,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(15, sum by (server_name) (count_over_time({job=\"zeek\", log=\"ssl\"} | json | server_name!=\"\" [$__range])))",
+          "expr": "topk(15, sum by (server_name) (count_over_time({job=\"zeek\", log=\"ssl\"} | json | __error__=\"\" | server_name!=\"\" [$__range])))",
           "queryType": "instant"
         }
       ],

@@ -12,7 +12,7 @@ import yaml
 from detect.detectors.base import utc_iso
 from intel.feed import FeedSnapshot, FeedStore
 
-DEFAULT_ZONES_PATH = Path("policy/zones.yaml")
+DEFAULT_ZONES_PATH = Path(__file__).resolve().parent.parent / "policy" / "zones.yaml"
 EXTRA_INTERNAL_CIDRS = ("10.255.0.0/30", "10.50.0.0/16")
 
 
