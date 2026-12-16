@@ -1,6 +1,6 @@
 """Anti-banjir alert: agregasi + cooldown, memakai alerting di policy.yaml.
 
-Kunci sebuah alert = (policy_id, src_ip, dst_ip).
+Kunci sebuah alert = (policy_id, src_ip, dst_ip); POL-07 ditambah nama komponen.
 1. Agregasi: alert berkunci sama yang jatuh di jendela aggregate_window yang sama
    digabung jadi satu (skor tertinggi dipertahankan, jumlah yang digabung dicatat).
 2. Cooldown: setelah sebuah kunci dilaporkan, kunci yang sama tidak dilaporkan lagi
@@ -25,7 +25,12 @@ def _epoch(iso: str) -> float:
 
 
 def _kunci(alert: dict) -> str:
-    return f"{alert['policy_id']}|{alert['src_ip']}|{alert['dst_ip']}"
+    kunci = f"{alert['policy_id']}|{alert['src_ip']}|{alert['dst_ip']}"
+    if alert["policy_id"] == "POL-07":
+        # POL-07 tidak punya IP: bedakan per komponen, supaya "Zeek mati"
+        # tidak menutupi "Suricata mati".
+        kunci += f"|{alert['evidence']['metrics'].get('component')}"
+    return kunci
 
 
 class FloodFilter:
