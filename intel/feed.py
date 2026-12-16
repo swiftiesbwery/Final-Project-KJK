@@ -1,4 +1,4 @@
-"""Pengelola feed Threat Intel: Feodo Tracker (abuse.ch) + feed lokal lab + cache."""
+"""Pengelola feed Threat Intel: Feodo Tracker (abuse.ch) + feed lokal lab (IP & domain) + cache."""
 
 from __future__ import annotations
 
@@ -6,12 +6,13 @@ import ipaddress
 import json
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 FEODO_URL = "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"
 DEFAULT_LOCAL_FEED = Path("intel/local_feed.txt")
+DEFAULT_LOCAL_DOMAINS = Path("intel/local_domains.txt")
 DEFAULT_CACHE_DIR = Path("intel/.cache")
 
 
@@ -39,11 +40,24 @@ def _parse_ip_lines(text: str) -> list[str]:
 
 
 def load_local_feed(path: Path | str = DEFAULT_LOCAL_FEED) -> dict[str, str]:
-    """Baca feed lokal lab. Mengembalikan dict {ip: 'lab-local'}."""
+    """Baca feed IP lokal lab. Mengembalikan dict {ip: 'lab-local'}."""
     p = Path(path)
     if not p.exists():
         return {}
     return {ip: "lab-local" for ip in _parse_ip_lines(p.read_text(encoding="utf-8"))}
+
+
+def load_local_domains(path: Path | str = DEFAULT_LOCAL_DOMAINS) -> dict[str, str]:
+    """Baca feed domain lokal lab. Mengembalikan dict {domain: 'lab-local-domain'}."""
+    p = Path(path)
+    if not p.exists():
+        return {}
+    domains: dict[str, str] = {}
+    for raw in p.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip().lower().rstrip(".")
+        if line:
+            domains[line] = "lab-local-domain"
+    return domains
 
 
 def download_feodo_ips(url: str = FEODO_URL, timeout: float = 8.0) -> list[str]:
@@ -59,20 +73,23 @@ class FeedSnapshot:
     indicators: dict[str, str]  # {ip: nama_feed}
     stale: bool
     status_note: str | None
+    domains: dict[str, str] = field(default_factory=dict)  # {domain: nama_feed}
 
 
 class FeedStore:
-    """Menggabungkan feed lokal lab dan feed Feodo Tracker dengan cache JSON."""
+    """Menggabungkan feed lokal lab (IP + domain) dan Feodo Tracker dengan cache JSON."""
 
     def __init__(
         self,
         local_feed_path: Path | str = DEFAULT_LOCAL_FEED,
+        local_domain_path: Path | str = DEFAULT_LOCAL_DOMAINS,
         cache_dir: Path | str = DEFAULT_CACHE_DIR,
         max_age: str = "6h",
         feodo_url: str = FEODO_URL,
         timeout: float = 8.0,
     ) -> None:
         self.local_feed_path = Path(local_feed_path)
+        self.local_domain_path = Path(local_domain_path)
         self.cache_file = Path(cache_dir) / "feodotracker.json"
         self.max_age = parse_duration(max_age)
         self.feodo_url = feodo_url
@@ -130,6 +147,6 @@ class FeedStore:
                     ext_ips = []
 
         indicators: dict[str, str] = {ip: "feodotracker" for ip in ext_ips}
-        # Feed lokal lab menimpa jika sama agar sumber lab selalu terdeteksi pasti.
         indicators.update(load_local_feed(self.local_feed_path))
-        return FeedSnapshot(indicators=indicators, stale=stale, status_note=note)
+        domains = load_local_domains(self.local_domain_path)
+        return FeedSnapshot(indicators=indicators, stale=stale, status_note=note, domains=domains)
