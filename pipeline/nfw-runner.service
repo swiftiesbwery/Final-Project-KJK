@@ -1,0 +1,35 @@
+# Runner deteksi Network Flow Watch (VM-mgmt): Loki {job="zeek"} -> engine POL-01..06 -> Loki {job="nfw-alert", source="engine"}.
+# Kode: /opt/nfw (clone branch dev, milik root, hanya-baca bagi service). Runner: detect/runner.py (Aura).
+# Pasang:
+#   sudo install -m 644 pipeline/nfw-runner.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nfw-runner
+# Perbarui kode:
+#   sudo git -C /opt/nfw pull --ff-only && sudo /opt/nfw/.venv/bin/pip install -q -r /opt/nfw/requirements.txt
+#   sudo systemctl restart nfw-runner
+# Log: journalctl -u nfw-runner -f
+[Unit]
+Description=NFW runner deteksi (engine -> Loki nfw-alert)
+Wants=network-online.target
+After=network-online.target loki.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=nfw
+Group=nfw
+WorkingDirectory=/opt/nfw
+Environment=NFW_LOKI_URL=http://127.0.0.1:3100
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/nfw/.venv/bin/python -u -m detect.runner
+Restart=always
+RestartSec=30
+
+# Pengamanan: seluruh sistem hanya-baca, kecuali dua folder state yang memang ditulisi runner.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/nfw/detect/state /opt/nfw/intel/.cache
+
+[Install]
+WantedBy=multi-user.target

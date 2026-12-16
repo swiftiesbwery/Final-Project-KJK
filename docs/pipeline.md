@@ -55,3 +55,29 @@ Di Grafana → Explore → datasource Loki:
 | `pipeline/alloy-config.alloy` | VM-lab `/etc/alloy/config.alloy` |
 | `sensor/zeek/zeek-sensor.service`, `simpan-sisa-log.sh`, `tunggu-alloy.sh` | VM-lab `/etc/systemd/system/`, `/opt/nfw/sensor/zeek/` |
 | `pipeline/loki-config.yml`, `mgmt-firewall.nft` | VM-mgmt |
+
+## Runner deteksi (VM-mgmt)
+
+`detect/runner.py` (Aura) dijalankan sebagai service `nfw-runner` di VM-mgmt dengan user sistem `nfw`:
+Loki `{job="zeek"}` dan `{job="nfw-health"}` → engine POL-01..07 → TI + triage (Arfa) → Loki `{job="nfw-alert", source="engine"}`.
+
+| Hal | Nilai |
+|---|---|
+| Kode | `/opt/nfw` (clone branch `dev`, hanya-baca bagi service) |
+| Unit | `pipeline/nfw-runner.service` → `/etc/systemd/system/` |
+| State (cooldown, POL-04, antrean kirim) | `/opt/nfw/detect/state/` |
+| Cache feed TI | `/opt/nfw/intel/.cache/` |
+| Polling | setiap 30 detik |
+
+Alert disimpan di Loki dengan **waktu kejadian** (`ts`), bukan waktu dikirim. Query alert harus memakai rentang yang cukup lebar.
+
+Memperbarui kode:
+
+    sudo git -C /opt/nfw pull --ff-only
+    sudo /opt/nfw/.venv/bin/pip install -q -r /opt/nfw/requirements.txt
+    sudo systemctl restart nfw-runner
+
+Jangan menjalankan `python -m detect.runner` secara manual selama service ini aktif, karena setiap alert akan terkirim dua kali.
+
+Uji pertama (16 Des 2026): koneksi office → database pukul 17:44:35 UTC menghasilkan alert POL-05 di Loki 19 detik kemudian,
+lengkap dengan TI dan triage; `tools/validate_alerts.py --final` menyatakan semua alert sah.
