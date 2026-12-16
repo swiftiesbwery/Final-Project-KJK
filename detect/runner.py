@@ -138,7 +138,9 @@ class Antrean:
 
 def main():
     engine = build_engine()
-    source = LokiSource(url=LOKI_URL)
+    # Lookback = jendela deteksi terpanjang di policy.yaml (POL-02: 15m), bukan 5m tetap.
+    lookback = f"{engine.config.longest_window()}s"
+    source = LokiSource(url=LOKI_URL, lookback=lookback)
     writer = LokiWriter(LOKI_URL)
     antrean = Antrean(STATE_DIR / "antrean-kirim.json")
     health = HealthSource(LOKI_URL)
@@ -146,7 +148,7 @@ def main():
     feed_store = FeedStore()
 
     print("Detection Engine aktif.")
-    print(f"Input : {LOKI_URL} (job=zeek, job=nfw-health)")
+    print(f"Input : {LOKI_URL} (job=zeek lookback {lookback}, job=nfw-health)")
     print(f"Output: {LOKI_URL} (job=nfw-alert, source=engine)")
     print(f"Polling setiap {POLL_INTERVAL} detik.")
     print("Tekan Ctrl+C untuk berhenti.")

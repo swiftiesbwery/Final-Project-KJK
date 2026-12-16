@@ -111,3 +111,9 @@ def test_is_night_inside_window(config):
 def test_is_night_outside_window(config):
     waktu = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
     assert config.is_night(waktu) is False
+
+
+def test_longest_window_dari_policy():
+    """Runner membaca log sepanjang jendela deteksi terpanjang (POL-02 15m), bukan 5m tetap (fase 4, T3)."""
+    from detect.config import Config
+    assert Config().longest_window() == 900

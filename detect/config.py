@@ -82,6 +82,17 @@ class Config:
         """Ambil parameter berbentuk durasi (contoh: 'window') langsung dalam detik."""
         return parse_duration(self.params(policy_id)[nama_param])
 
+    def longest_window(self, minimum: int = 300) -> int:
+        """Jendela deteksi terpanjang di policy (detik), minimal `minimum`.
+
+        Runner harus membaca log sepanjang ini, kalau tidak pola yang butuh jendela panjang
+        (mis. beacon lambat POL-02, 15 menit) tidak pernah terlihat utuh (temuan fase 4, T3)."""
+        terpanjang = minimum
+        for pid, isi in self.policy["policies"].items():
+            if "window" in (isi.get("params") or {}):
+                terpanjang = max(terpanjang, self.seconds(pid, "window"))
+        return terpanjang
+
     # ---- zona ----
     def zone_of(self, ip: str) -> str:
         alamat = ipaddress.ip_address(ip)

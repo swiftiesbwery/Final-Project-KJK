@@ -73,6 +73,8 @@ class FileSource:
 class LokiSource:
     """Mengambil log Zeek dari Loki menggunakan HTTP API."""
 
+    LIMIT = 5000
+
     def __init__(
         self,
         url="http://10.50.0.5:3100",
@@ -117,7 +119,7 @@ class LokiSource:
                 "query": self.query,
                 "start": str(int(start.timestamp() * 1_000_000_000)),
                 "end": str(int(end.timestamp() * 1_000_000_000)),
-                "limit": 5000,
+                "limit": self.LIMIT,
                 "direction": "backward",
             },
             timeout=self.timeout,
@@ -125,7 +127,12 @@ class LokiSource:
 
         response.raise_for_status()
 
-        return response.json().get("data", {}).get("result", [])
+        result = response.json().get("data", {}).get("result", [])
+        baris = sum(len(st.get("values", [])) for st in result)
+        if baris >= self.LIMIT:
+            # direction=backward: baris tertua yang terpotong. Tanda jendela terlalu panjang / trafik terlalu ramai.
+            print(f"[WARN] query Loki mencapai limit {self.LIMIT} baris; log tertua di lookback {self.lookback} terpotong")
+        return result
 
     def read_lines(self) -> list[dict]:
         """Setiap baris JSON apa adanya (dipakai untuk alert POL-07)."""
