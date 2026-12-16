@@ -30,7 +30,7 @@ def build_engine():
         ZoneMatrixDetector(cfg),
     ]
 
-    flood_filter = FloodFilter.from_config(cfg)
+    flood_filter = FloodFilter.from_config(cfg, state_path=STATE_DIR / "cooldown.json")
 
     return Engine(
         detectors=detectors,

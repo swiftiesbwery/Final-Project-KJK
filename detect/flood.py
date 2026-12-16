@@ -75,6 +75,7 @@ class FloodFilter:
     def _simpan(self):
         if not self.state_path:
             return
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
         sementara = self.state_path.with_suffix(".tmp")
         sementara.write_text(json.dumps(self.terakhir), encoding="utf-8")
         os.replace(sementara, self.state_path)   # ganti atomik: file state tidak pernah setengah tertulis
