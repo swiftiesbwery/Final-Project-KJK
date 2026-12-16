@@ -1,0 +1,8 @@
+/var/log/nfw/netflow/summary.jsonl {
+    daily
+    rotate 7
+    missingok
+    notifempty
+    compress
+    copytruncate
+}

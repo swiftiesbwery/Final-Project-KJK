@@ -1,0 +1,7 @@
+[Unit]
+Description=Pemantau kesehatan sensor dan pipeline (POL-07)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/nfw/sensor/health/sensor_health.py --alerts-out /var/log/nfw/health-alerts.jsonl --status-out /var/log/nfw/health-status.jsonl
