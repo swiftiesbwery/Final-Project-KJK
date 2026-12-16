@@ -12,9 +12,11 @@ class Engine:
         self,
         detectors: Iterable[Detector],
         flood_filter: FloodFilter | None = None,
+        config=None,
     ):
         self.detectors = list(detectors)
         self.flood_filter = flood_filter
+        self.config = config
 
     def process(self, records: Iterable[dict], now: datetime) -> list[dict]:
         if now.tzinfo is None:
@@ -33,6 +35,9 @@ class Engine:
         for detector in self.detectors:
             hasil = detector.process(records, now)
             alerts.extend(hasil)
+
+        if self.config:
+            alerts = [a for a in alerts if not self.config.is_allowlisted(a, now)]
 
         if self.flood_filter:
             alerts = self.flood_filter.filter(alerts)

@@ -8,7 +8,7 @@ Semua waktu di dalam program adalah UTC. Konversi ke WIB hanya terjadi di file i
 from __future__ import annotations
 
 import ipaddress
-from datetime import datetime, time
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -47,6 +47,32 @@ class Config:
             for zona, daftar_cidr in self.zones["zones"].items()
             for cidr in daftar_cidr
         ]
+
+    def is_allowlisted(self, alert: dict, now: datetime) -> bool:
+        """Cek apakah alert termasuk pengecualian yang masih berlaku."""
+        if now.tzinfo is None:
+            raise ValueError("now harus timezone-aware")
+
+        today = now.astimezone(timezone.utc).date()
+
+        for item in self.policy.get("allowlist", []):
+            if not item.get("reason", "").strip():
+                raise ValueError("Setiap entri allowlist wajib memiliki reason")
+
+            if (
+                item.get("policy") != alert.get("policy_id")
+                or item.get("src") != alert.get("src_ip")
+                or item.get("dst") != alert.get("dst_ip")
+            ):
+                continue
+
+            until = item.get("until")
+            if until is not None and today > date.fromisoformat(str(until)):
+                continue
+
+            return True
+
+        return False
 
     # ---- ambang dari policy.yaml ----
     def params(self, policy_id: str) -> dict:

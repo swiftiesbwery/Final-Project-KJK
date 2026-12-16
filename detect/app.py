@@ -28,6 +28,7 @@ def build_engine():
     return Engine(
         detectors=detectors,
         flood_filter=flood_filter,
+        config=cfg,
     )
 
 

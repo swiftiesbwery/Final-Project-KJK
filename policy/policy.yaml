@@ -100,6 +100,11 @@ policies:
 allowlist:
   - policy: POL-01
     src: "172.16.20.10"
-    dst: "TODO"
-    reason: "TODO contoh: backup malam terjadwal dari server data"
-    until: null                        # null = permanen; atau tanggal "YYYY-MM-DD"
+    dst: "203.0.113.80"
+    reason: "Backup terjadwal harian 01:30 WIB dari server data ke backup.test (80 MB). Diizinkan matriks zona data->internet 443."
+    until: null
+  - policy: POL-02
+    src: "192.168.10.52"
+    dst: "172.16.10.10"
+    reason: "Health check monitoring web internal tiap 30 detik dari office3. Periodik karena dijadwalkan, bukan beacon C2."
+    until: null
