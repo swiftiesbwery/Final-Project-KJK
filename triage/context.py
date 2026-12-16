@@ -32,6 +32,8 @@ def _match_alert_record(alert: dict, rec: dict, win_start: datetime, win_end: da
 
     src_ip = alert.get("src_ip")
     dst_ip = alert.get("dst_ip")
+    if src_ip is None and dst_ip is None:
+        return False
     orig = rec.get("id.orig_h")
     resp = rec.get("id.resp_h")
     return (src_ip is None or orig == src_ip) and (dst_ip is None or resp == dst_ip)

@@ -14,6 +14,7 @@ def test_build_engine_registers_all_detectors():
         "dns_smuggling",
         "new_device",
         "zone_matrix",
+        "threat_intel",
     ]
 
 

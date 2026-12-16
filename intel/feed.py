@@ -10,10 +10,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 FEODO_URL = "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"
-DEFAULT_LOCAL_FEED = Path("intel/local_feed.txt")
-DEFAULT_LOCAL_DOMAINS = Path("intel/local_domains.txt")
-DEFAULT_CACHE_DIR = Path("intel/.cache")
+DEFAULT_LOCAL_FEED = REPO_ROOT / "intel" / "local_feed.txt"
+DEFAULT_LOCAL_DOMAINS = REPO_ROOT / "intel" / "local_domains.txt"
+DEFAULT_CACHE_DIR = REPO_ROOT / "intel" / ".cache"
 
 
 def parse_duration(text: str) -> timedelta:
