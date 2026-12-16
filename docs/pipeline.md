@@ -9,6 +9,7 @@ sens0 ─► Zeek ─► /var/log/zeek/current/*.log ─┐
 |---|---|
 | Log Zeek (`conn`, `dns`, `http`, `ssl`, …) | `job="zeek"`, `log="<nama file>"` |
 | Jejak lingkaran perbaikan | `job="nfw-respon"` |
+| Alert kesehatan sensor POL-07 (`/var/log/nfw/health-alerts.jsonl`) | `job="nfw-health"` |
 
 Log `telemetry`, `loaded_scripts`, dan `packet_filter` dibuang karena tidak berguna untuk deteksi. Loki hanya menerima koneksi dari VM-lab (dibatasi nftables di VM-mgmt, lihat `pipeline/mgmt-firewall.nft`).
 

@@ -43,3 +43,14 @@ loki.source.file "respon" {
   targets    = local.file_match.respon.targets
   forward_to = [loki.write.mgmt.receiver]
 }
+
+// Alert kesehatan sensor POL-07 (sensor_health.py milik Rheza). File baru muncul saat ada alert pertama.
+// Dikirim mentah; runner di VM-mgmt yang memberi TI + triage sebelum masuk nfw-alert.
+local.file_match "health" {
+  path_targets = [{"__path__" = "/var/log/nfw/health-alerts.jsonl", "job" = "nfw-health"}]
+}
+
+loki.source.file "health" {
+  targets    = local.file_match.health.targets
+  forward_to = [loki.write.mgmt.receiver]
+}

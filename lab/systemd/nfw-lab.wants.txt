@@ -2,6 +2,7 @@ netflow-collector.service
 netflow-exporter.service
 nfw-dns@ext.service
 nfw-dns@inet.service
+nfw-generator.service
 nfw-resolver.service
 nfw-web@dmz.service
 nfw-web@ext.service

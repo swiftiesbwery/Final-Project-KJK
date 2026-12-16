@@ -119,3 +119,13 @@ sudo /opt/nfw/lab/unplug-device.sh <nama>
 | `lab/db/postgresql-nfw.conf`, `pg_hba-nfw.conf` | `/etc/postgresql/16/main/` |
 
 Sertifikat TLS (`/etc/nfw/web/*.key`) dan password database (`/etc/nfw/db/app.pgpass`) hanya ada di VM dan **tidak** disimpan di repo.
+
+## Paket yang ditahan sampai demo
+
+Update otomatis (unattended-upgrades) me-restart service yang paketnya diperbarui. Supaya lab tidak restart mendadak,
+paket lab dan sensor ditahan dengan `apt-mark hold`:
+
+- VM-lab: nginx, nginx-common, postgresql-16, postgresql-common, unbound, dnsmasq-base, suricata, zeek-8.0, zeek-8.0-core, zeek-8.0-client, zeekctl-8.0, alloy, tcpdump, fprobe, nfdump
+- VM-mgmt: grafana, loki
+
+Selama ditahan, paket ini tidak menerima update keamanan. Setelah demo: `sudo apt-mark unhold <paket>`.
