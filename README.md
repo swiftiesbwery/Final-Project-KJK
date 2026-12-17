@@ -13,6 +13,25 @@ Repo: `github.com/swiftiesbwery/Final-Project-KJK`
 | Nayarfa Syamahira Dyananta | 5027251046 | Threat intel dan POL-06, triage note, dashboard Grafana |
 | Az Zahra Fiddien Al Farabi | 5027251021 | Policy dan matriks zona, generator trafik normal, skrip kartu serangan, harness pengujian |
 
+**Struktur Repository**
+
+| Folder | Isi |
+|---|---|
+| `lab/` | Topologi lab, firewall antar-zona, DNS |
+| `sensor/` | Konfigurasi Zeek, Suricata, pcap ring buffer, NetFlow, pemantau kesehatan sensor |
+| `pipeline/` | Pengiriman log (Grafana Alloy) dan penyimpanan (Loki) |
+| `replay/` | Replay pcap dengan waktu digeser |
+| `detect/` | Engine deteksi, baseline, detektor |
+| `intel/`, `triage/` | Threat intel dan triage note |
+| `response/` | Usulan dan penerapan perbaikan firewall dari alert |
+| `dashboard/` | Dashboard Grafana |
+| `policy/` | Security policy dan pemetaan zona |
+| `scenarios/` | Trafik normal dan skenario serangan |
+| `schema/` | Skema alert |
+| `samples/` | Data contoh untuk pengujian |
+| `tests/` | Pengujian |
+| `tools/` | Utilitas |
+
 ## 2. Arsitektur
 
 ### 2.1 Infrastruktur Azure
