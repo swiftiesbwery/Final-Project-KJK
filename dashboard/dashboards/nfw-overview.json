@@ -511,7 +511,7 @@
     {
       "id": 11,
       "type": "text",
-      "title": "Panel Traceability (Placeholder - Menunggu Data Azza / Orang 5)",
+      "title": "Traceability Policy (POL-01 s.d. POL-07)",
       "gridPos": {
         "h": 7,
         "w": 24,
@@ -520,7 +520,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "| Policy | Tujuan | Detektor | Status |\n|---|---|---|---|\n| POL-01 | Night upload | Aura | Menunggu engine |\n| POL-02 | Beaconing | Aura | Menunggu engine |\n| POL-03 | DNS smuggling | Aura | Menunggu engine |\n| POL-04 | New device | Sabil | Menunggu integrasi |\n| POL-05 | Matriks zona | Sabil | Menunggu integrasi |\n| POL-06 | Threat intel | Arfa | Modul & unit test siap |\n| POL-07 | Kesehatan sensor | Rheza | Menunggu sensor POL-07 |\n\n*Catatan: Panel ini akan dihubungkan ke output test harness & data traceability resmi dari Azza (Orang 5).*"
+        "content": "| Policy | Tujuan | Pemilik | Status |\n|---|---|---|---|\n| POL-01 | Night upload | Aura | Aktif \u00b7 diuji TP |\n| POL-02 | Beaconing | Aura | Aktif \u00b7 diuji TP, termasuk beacon 60 dtk |\n| POL-03 | DNS smuggling | Aura | Aktif \u00b7 diuji TP |\n| POL-04 | Perangkat baru | Sabil | Aktif \u00b7 diuji TP |\n| POL-05 | Matriks zona | Sabil | Aktif \u00b7 diuji TP (audit & enforce) |\n| POL-06 | Threat intel | Arfa | Aktif \u00b7 deteksi sekunder 4/4 |\n| POL-07 | Kesehatan sensor | Rheza | Aktif \u00b7 sensor mati terdeteksi 18\u201355 dtk |"
       }
     },
     {
@@ -665,6 +665,37 @@
               "Value #A": "Connections"
             }
           }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "logs",
+      "title": "ID Alert (untuk nfw-respon)",
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "nfw-loki"
+          },
+          "expr": "{job=\"nfw-alert\", source=\"engine\"} | json | __error__=\"\" | line_format \"{{.id}}   {{.policy_id}}   {{.src_ip}} -> {{.dst_ip}}   {{.severity}}   {{.triage_decision}}\""
         }
       ]
     }
