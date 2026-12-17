@@ -1,0 +1,15 @@
+[Unit]
+Description=NetFlow exporter fprobe pada sens0 (namespace sensor)
+After=network-online.target netflow-collector.service
+Wants=netflow-collector.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/test -e /run/netns/sensor
+ExecStart=/usr/sbin/ip netns exec sensor /usr/sbin/fprobe -i sens0 -f ip -s 5 -d 15 -e 60 -n 5 -m 65536 -l 2 127.0.0.1:2055
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

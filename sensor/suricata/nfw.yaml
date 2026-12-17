@@ -1,0 +1,95 @@
+%YAML 1.1
+---
+# Override konfigurasi Suricata untuk Network Flow Watch (dimuat via --include).
+
+vars:
+  address-groups:
+    # Tiga zona internal sesuai 04-CONTRACTS.md (office, dmz, data)
+    HOME_NET: "[192.168.10.0/24,172.16.10.0/24,172.16.20.0/24]"
+    EXTERNAL_NET: "!$HOME_NET"
+
+  port-groups:
+    HTTP_PORTS: "80"
+    SHELLCODE_PORTS: "!80"
+    ORACLE_PORTS: 1521
+    SSH_PORTS: 22
+    DNP3_PORTS: 20000
+    MODBUS_PORTS: 502
+    FILE_DATA_PORTS: "[$HTTP_PORTS,110,143]"
+    FTP_PORTS: 21
+    GENEVE_PORTS: 6081
+    VXLAN_PORTS: 4789
+    TEREDO_PORTS: 3544
+
+af-packet:
+  - interface: sens0
+    threads: 1
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    checksum-checks: no
+
+# Batas RAM ketat (VM-lab 8 GB tanpa swap)
+defrag:
+  memcap: 32mb
+
+flow:
+  memcap: 64mb
+  hash-size: 16384
+  prealloc: 2000
+
+stream:
+  memcap: 64mb
+  checksum-validation: no
+  reassembly:
+    memcap: 128mb
+
+detect:
+  profile: low
+
+stats:
+  enabled: yes
+  interval: 30
+
+default-log-dir: /var/log/suricata/
+
+outputs:
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      community-id: true
+      types:
+        - alert:
+            tagged-packets: yes
+        - flow
+        - dns:
+            version: 2
+        - tls:
+            extended: no
+        - http:
+            extended: no
+        - stats:
+            totals: yes
+            threads: no
+            deltas: yes
+
+  - stats:
+      enabled: yes
+      filename: stats.log
+      append: yes
+      totals: yes
+      threads: no
+
+default-rule-path: /opt/nfw/sensor/suricata
+rule-files:
+  - nfw.rules
+  - /etc/suricata/rules/dns-events.rules
+  - /etc/suricata/rules/http-events.rules
+  - /etc/suricata/rules/ssh-events.rules
+  - /etc/suricata/rules/tls-events.rules

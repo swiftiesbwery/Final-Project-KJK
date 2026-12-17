@@ -1,0 +1,3 @@
+# Feed threat intel lokal lab (format: satu IPv4 per baris, '#' untuk komentar)
+# 203.0.113.66 = IP penyerang di namespace inet (lihat policy/zones.yaml)
+203.0.113.66

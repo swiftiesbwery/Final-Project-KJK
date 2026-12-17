@@ -1,0 +1,3 @@
+# Feed domain Threat Intel lokal lab (satu domain per baris, '#' untuk komentar)
+# Domain penyerang untuk uji DNS smuggling / C2; domain sah (corp.test, www.test, update.test, backup.test, cdn.test) JANGAN dimasukkan.
+evil.test

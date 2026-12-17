@@ -1,0 +1,10 @@
+# Port-forward di edge: internet -> 203.0.113.1:80/443 diteruskan ke server web DMZ.
+# Sumber (IP penyerang/pengunjung) TIDAK diubah, jadi sensor dan firewall router melihat IP aslinya.
+table ip nfw_pf
+delete table ip nfw_pf
+table ip nfw_pf {
+    chain pre {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname "br-out" ip daddr 203.0.113.1 tcp dport { 80, 443 } counter dnat to 172.16.10.10
+    }
+}

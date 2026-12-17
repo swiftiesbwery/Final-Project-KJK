@@ -1,0 +1,14 @@
+[Unit]
+Description=DNS lab (dnsmasq) di namespace %i
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+NetworkNamespacePath=/run/netns/%i
+ExecStart=/usr/sbin/dnsmasq -k --conf-file=/etc/nfw/dns/dnsmasq-%i.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

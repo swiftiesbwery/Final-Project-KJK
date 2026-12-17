@@ -1,0 +1,14 @@
+[Unit]
+Description=Lab Network Flow Watch (namespace zona, router, mirror, sensor)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/nfw/lab/lab-up.sh
+ExecStop=/opt/nfw/lab/lab-down.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

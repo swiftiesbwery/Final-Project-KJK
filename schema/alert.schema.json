@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nfw/alert.schema.json",
+  "title": "Network Flow Watch alert",
+  "description": "Format alert. Detektor mengisi semua field kecuali ti/triage/response (null); field tersebut diisi oleh modul threat intel, triage, dan perbaikan firewall. Alert final wajib memiliki triage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "ts", "policy_id", "detector", "severity", "score",
+    "src_ip", "dst_ip", "src_zone", "dst_zone", "summary",
+    "evidence", "attack", "ti", "triage", "response"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^a-[0-9]{8}-[0-9a-f]{6,}$",
+      "description": "a-YYYYMMDD-<hex>, unik per alert"
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
+      "description": "Waktu kejadian, UTC, ISO 8601 dengan akhiran Z"
+    },
+    "policy_id": { "type": "string", "pattern": "^POL-[0-9]{2}$" },
+    "detector":  { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "severity":  { "enum": ["low", "medium", "high", "critical"] },
+    "score":     { "type": "integer", "minimum": 0, "maximum": 100 },
+    "src_ip":    { "type": ["string", "null"], "format": "ipv4", "description": "null bila tidak relevan (mis. POL-07 sensor mati)" },
+    "dst_ip":    { "type": ["string", "null"], "format": "ipv4" },
+    "src_zone":  { "$ref": "#/$defs/zone" },
+    "dst_zone":  { "$ref": "#/$defs/zone" },
+    "summary":   { "type": "string", "minLength": 10, "maxLength": 300 },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zeek_uids", "window_start", "window_end", "metrics"],
+      "properties": {
+        "zeek_uids":    { "type": "array", "items": { "type": "string" } },
+        "window_start": { "$ref": "#/$defs/utc" },
+        "window_end":   { "$ref": "#/$defs/utc" },
+        "metrics":      { "type": "object", "description": "Bebas per detektor (mis. connections, interval_cv, bytes_out)" },
+        "src_mac":      { "type": ["string", "null"] },
+        "pcap_hint":    { "type": ["string", "null"] }
+      }
+    },
+    "attack": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" },
+      "description": "ID MITRE ATT&CK. Verifikasi di attack.mitre.org sebelum dipakai."
+    },
+    "ti": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["match", "checked_at"],
+          "properties": {
+            "match":      { "type": "boolean" },
+            "feed":       { "type": ["string", "null"] },
+            "indicator":  { "type": ["string", "null"] },
+            "checked_at": { "$ref": "#/$defs/utc" },
+            "note":       { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "triage": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "4 langkah Week 14: baca alert -> hitung session -> baca log host -> putuskan",
+          "required": ["alert", "sessions", "host_log", "decision", "priority", "recommended_action"],
+          "properties": {
+            "alert":              { "type": "string", "minLength": 1 },
+            "sessions":           { "type": "string", "minLength": 1 },
+            "host_log":           { "type": "string", "minLength": 1 },
+            "decision":           { "enum": ["TP", "FP", "perlu dicek"] },
+            "priority":           { "enum": ["P1", "P2", "P3", "P4"] },
+            "recommended_action": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "response": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["proposed_rule", "status"],
+          "properties": {
+            "proposed_rule": { "type": "string", "minLength": 1 },
+            "status":        { "enum": ["proposed", "approved", "applied", "expired", "rolled_back", "rejected"] },
+            "approved_by":   { "type": ["string", "null"] },
+            "applied_at":    { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/utc" } ] },
+            "expires_at":    { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/utc" } ] }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "zone": { "enum": ["office", "dmz", "data", "internet", "mgmt", "unknown"] },
+    "utc":  { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" }
+  }
+}

@@ -1,0 +1,11 @@
+# Perangkat yang DIKENAL di lab (POL-04). Perangkat dikenali dari pasangan mac + zone,
+# jadi perangkat lama yang pindah zona juga dianggap baru.
+# Menambah perangkat sah: tambahkan satu baris di sini (lewat review), jangan matikan alert-nya.
+# MAC lab dibuat tetap oleh lab/lab-up.sh: 02:00:00:<kode zona>:00:<oktet terakhir IP>.
+devices:
+  - {mac: "02:00:00:0a:00:50", zone: office, name: office,  ip: 192.168.10.50, note: "PC kantor 1"}
+  - {mac: "02:00:00:0a:00:51", zone: office, name: office2, ip: 192.168.10.51, note: "PC kantor 2"}
+  - {mac: "02:00:00:0a:00:52", zone: office, name: office3, ip: 192.168.10.52, note: "PC kantor 3"}
+  - {mac: "02:00:00:0d:00:10", zone: dmz,    name: dmz,     ip: 172.16.10.10,  note: "server web"}
+  - {mac: "02:00:00:0d:00:53", zone: dmz,    name: dns,     ip: 172.16.10.53,  note: "resolver DNS"}
+  - {mac: "02:00:00:da:00:10", zone: data,   name: data,    ip: 172.16.20.10,  note: "server database"}

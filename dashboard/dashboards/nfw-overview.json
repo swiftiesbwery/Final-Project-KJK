@@ -1,0 +1,703 @@
+{
+  "uid": "nfw-main-overview",
+  "title": "Network Flow Watch - SOC Dashboard",
+  "tags": [
+    "nfw",
+    "kjk",
+    "zeek",
+    "loki"
+  ],
+  "timezone": "Asia/Jakarta",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "Alert Source",
+        "type": "custom",
+        "query": "All : .*,Engine : engine,Replay : replay",
+        "current": {
+          "text": "All",
+          "value": ".*"
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": ".*",
+            "selected": true
+          },
+          {
+            "text": "Engine (live)",
+            "value": "engine",
+            "selected": false
+          },
+          {
+            "text": "Replay",
+            "value": "replay",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "policy_id",
+        "label": "Policy ID",
+        "type": "custom",
+        "query": "All : .*,POL-01,POL-02,POL-03,POL-04,POL-05,POL-06,POL-07",
+        "current": {
+          "text": "All",
+          "value": ".*"
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": ".*",
+            "selected": true
+          },
+          {
+            "text": "POL-01",
+            "value": "POL-01",
+            "selected": false
+          },
+          {
+            "text": "POL-02",
+            "value": "POL-02",
+            "selected": false
+          },
+          {
+            "text": "POL-03",
+            "value": "POL-03",
+            "selected": false
+          },
+          {
+            "text": "POL-04",
+            "value": "POL-04",
+            "selected": false
+          },
+          {
+            "text": "POL-05",
+            "value": "POL-05",
+            "selected": false
+          },
+          {
+            "text": "POL-06",
+            "value": "POL-06",
+            "selected": false
+          },
+          {
+            "text": "POL-07",
+            "value": "POL-07",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Flow Zeek (conn)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"zeek\", log=\"conn\"}[$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total Alert Final (nfw-alert)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Alert Cocok Threat Intel (ti.match)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | ti_match=\"true\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Alert Tanpa Triage (Wajib 0)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | triage_decision=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Who Talks to Whom (Matriks Koneksi Zeek conn.log)",
+      "description": "Menampilkan siapa berbicara dengan siapa, port tujuan, protokol, dan jumlah flow (filter membuang ICMPv6 fe80:: agar rapi).",
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (id_orig_h, id_resp_h, id_resp_p, proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json | __error__=\"\" | id_orig_h!~\"fe80:.*\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "id_orig_h": "Source IP",
+              "id_resp_h": "Dest IP",
+              "id_resp_p": "Port",
+              "proto": "Proto",
+              "Value": "Flows",
+              "Value #A": "Flows"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Top Talkers (Total Orig Bytes per Pasangan IP)",
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (id_orig_h, id_resp_h) (sum_over_time({job=\"zeek\", log=\"conn\"} | json | orig_bytes!=\"\" | unwrap orig_bytes | __error__=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "id_orig_h": "Source IP",
+              "id_resp_h": "Dest IP",
+              "Value": "Bytes Sent",
+              "Value #A": "Bytes Sent"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bytes Sent"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Alerts + Threat Intel + Triage Note + Status Perbaikan Firewall",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\"",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "job": true,
+              "source": true,
+              "detected_level": true,
+              "service_name": true,
+              "evidence_window_start": true,
+              "evidence_window_end": true,
+              "detector": true,
+              "ti_checked_at": true
+            },
+            "indexByName": {
+              "ts": 0,
+              "policy_id": 1,
+              "severity": 2,
+              "score": 3,
+              "src_ip": 4,
+              "src_zone": 5,
+              "dst_ip": 6,
+              "dst_zone": 7,
+              "ti_match": 8,
+              "ti_feed": 9,
+              "triage_decision": 10,
+              "triage_priority": 11,
+              "triage_recommended_action": 12,
+              "response_status": 13,
+              "response_proposed_rule": 14,
+              "summary": 15
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "logs",
+      "title": "Detail Log Alert & 4 Langkah Triage (Raw JSON)",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"nfw-alert\", source!=\"mock\", source=~\"$source\"} | json | __error__=\"\" | policy_id=~\"$policy_id\"",
+          "queryType": "range",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Kesehatan Sensor: Laju Log Zeek Masuk ke Loki (POL-07)",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (log) (rate({job=\"zeek\"}[1m]))",
+          "legendFormat": "zeek/{{log}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Statistik Trafik: Koneksi per Protokol (Zeek conn \u2014 NetFlow menyusul)",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (proto) (count_over_time({job=\"zeek\", log=\"conn\"} | json | __error__=\"\" [$__interval]))",
+          "legendFormat": "{{proto}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "text",
+      "title": "Traceability Policy (POL-01 s.d. POL-07)",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "| Policy | Tujuan | Pemilik | Status |\n|---|---|---|---|\n| POL-01 | Night upload | Aura | Aktif \u00b7 diuji TP |\n| POL-02 | Beaconing | Aura | Aktif \u00b7 diuji TP, termasuk beacon 60 dtk |\n| POL-03 | DNS smuggling | Aura | Aktif \u00b7 diuji TP |\n| POL-04 | Perangkat baru | Sabil | Aktif \u00b7 diuji TP |\n| POL-05 | Matriks zona | Sabil | Aktif \u00b7 diuji TP (audit & enforce) |\n| POL-06 | Threat intel | Arfa | Aktif \u00b7 deteksi sekunder 4/4 |\n| POL-07 | Kesehatan sensor | Rheza | Aktif \u00b7 sensor mati terdeteksi 18\u201355 dtk |"
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Jejak Lingkaran Perbaikan Firewall (nfw-respon)",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"nfw-respon\"} | json",
+          "queryType": "range",
+          "maxLines": 100
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": true,
+              "id": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "job": true,
+              "filename": true,
+              "detected_level": true,
+              "service_name": true
+            },
+            "indexByName": {
+              "ts": 0,
+              "peristiwa": 1,
+              "alert_id": 2,
+              "policy_id": 3,
+              "aksi": 4,
+              "target": 5,
+              "status": 6,
+              "oleh": 7,
+              "lolos": 8,
+              "keterangan": 9
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Top DNS Queries (Zeek dns.log)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(15, sum by (query, qtype_name) (count_over_time({job=\"zeek\", log=\"dns\"} | json | __error__=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "query": "Domain Query",
+              "qtype_name": "Type",
+              "Value": "Count",
+              "Value #A": "Count"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Top TLS SNI (Zeek ssl.log)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 53
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(15, sum by (server_name) (count_over_time({job=\"zeek\", log=\"ssl\"} | json | __error__=\"\" | server_name!=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "server_name": "Server Name (SNI)",
+              "Value": "Connections",
+              "Value #A": "Connections"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "logs",
+      "title": "ID Alert (untuk nfw-respon)",
+      "datasource": {
+        "type": "loki",
+        "uid": "nfw-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "nfw-loki"
+          },
+          "expr": "{job=\"nfw-alert\", source=\"engine\"} | json | __error__=\"\" | line_format \"{{.id}}   {{.policy_id}}   {{.src_ip}} -> {{.dst_ip}}   {{.severity}}   {{.triage_decision}}\""
+        }
+      ]
+    }
+  ]
+}

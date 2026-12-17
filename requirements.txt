@@ -1,0 +1,4 @@
+jsonschema>=4.18
+pytest>=8
+pyyaml>=6.0
+requests>=2.31
